@@ -1,0 +1,28 @@
+@font-face{font-family:Tide;src:url(../type/orchid-tide.woff2);font-display:swap}
+@font-face{font-family:DM;src:url(../type/DMSans_400Regular.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#d3e1f3;background:radial-gradient(ellipse 85% 620px at 50% 0,#213e71,transparent),#08152e;font:clamp(17px,1.35vw,19px)/1.68 DM,sans-serif}
+nav,main,footer,header{width:min(88%,1060px);margin:auto}
+nav{display:flex;justify-content:space-between;padding-top:max(15px,env(safe-area-inset-top));font-size:clamp(13px,3vw,16px)}
+a{color:#ffdd9e;text-underline-offset:5px;text-decoration-thickness:1px}
+nav a,li a,footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+a:hover,a:focus-visible{color:white;text-decoration:underline}
+a:focus-visible{outline:2px solid #ffdc93;outline-offset:3px}
+header,footer{text-align:center;padding:clamp(42px,6vw,86px) 0}
+header{position:relative;border-bottom:1px solid #f7ce862e;margin-bottom:46px}
+header:before,header:after{content:'';position:absolute;inset:8% 0 12%;border:1px solid #ffdc921c;border-radius:50%;transform:rotate(-7deg);pointer-events:none;z-index:-1}
+header:after{transform:rotate(7deg)}
+.label{display:block;color:#ffdb94;font-size:13px;letter-spacing:.11em;text-transform:uppercase}
+h1,h2,h3{font:400 1em/1.08 Tide,Georgia,serif;color:#fff2d9;text-wrap:balance}
+h1{font-size:clamp(35px,8.3vw,94px);margin:.23em 0 .34em}
+em{color:#ffda92;font-style:normal}
+h2{margin:1.7em 0 1em;text-align:center;font-size:clamp(32px,4vw,54px)}
+h3{font-size:clamp(29px,3vw,41px);margin:.33em 0}
+main>p,header p,footer p{max-width:65ch;margin:1em auto}
+header p{max-width:54ch}
+ol{padding:0;list-style:none}
+li{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:34px 0;border-top:1px solid #f7ce8638}
+li img{width:100%;height:auto;aspect-ratio:1.72;object-fit:cover;object-position:70% center;background:linear-gradient(#142e57,#562f5b);border-radius:50% 50% 2px 2px / 24% 24% 2px 2px}
+li:first-child img{object-position:38% center}li:nth-child(even) img{order:1}
+li p{margin:.65em 0 .1em}footer{border-top:1px solid #f7ce8638}footer h2{margin:0}footer a:last-child{display:flex;justify-content:center;margin-top:28px;font-size:15px}
+@media(max-width:740px){li{display:block}li img{margin-bottom:18px}header:after,header:before{inset:26% 0 42%}.label{font-size:12px}}

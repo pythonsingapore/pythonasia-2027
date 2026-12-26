@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 92">
+<defs>
+ <radialGradient id="silk" cx=".38" cy=".43" r=".58"><stop stop-color="#ffab57"/><stop offset=".54" stop-color="#ee532c"/><stop offset="1" stop-color="#962323"/></radialGradient>
+</defs>
+<g fill="none" stroke="#d4a256" stroke-width=".85">
+ <path d="M2 74Q21 72 62 43L74 49 97 36 111 45 118 43 144 59M59 54L73 48M82 56L98 39 103 45 100 44 106 51M5 64Q13 55 24 55L39 43 50 51"/>
+ <circle cx="76" cy="31" r="11" fill="#e0b05d" stroke="none"/>
+ <path d="M54 29H83M65 33H99M48 37H77" stroke="#103938" stroke-width="2"/>
+ <path d="M0 77Q55 33 142 75M12 77Q57 40 133 77M23 77Q60 46 120 77M37 77Q64 53 106 77M52 77Q70 60 92 77M69 78Q89 54 148 53M87 78Q97 58 148 58M100 78Q110 64 148 64M114 78Q124 71 148 70" stroke="#76ab8d"/>
+</g>
+<g stroke="#f7cb79" stroke-width="1" fill="#73231e">
+ <path d="M33 3V19M33 55V64M30 66L29 79M33 66V82M36 66L37 79"/>
+ <rect x="24" y="14" width="18" height="6" rx="2"/>
+ <rect x="24" y="53" width="18" height="6" rx="2"/>
+ <rect x="13" y="18" width="40" height="37" rx="16" fill="url(#silk)"/>
+ <path d="M29 18C17 24 17 48 29 55M37 18C49 24 49 48 37 55M33 18V55" fill="none"/>
+ <circle cx="33" cy="64" r="3" fill="#fb6139"/>
+</g></svg>

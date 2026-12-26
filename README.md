@@ -1,57 +1,31 @@
 # Python Asia 2027
 
-The public website for Python Asia 2027 in Singapore.
-
-The site is a responsive React and Vite application with an editorial, pan-Asian visual direction. GSAP powers the landing-page choreography and the decorative opening sequences on the schedule, speakers, and Code of Conduct routes.
+The Python Asia 2027 website for Singapore. The complete static site lives in `site/`. It uses HTML, CSS, JavaScript, SVG and local fonts.
 
 ## Local development
 
-Requirements:
+Use Node.js 20 or newer, npm and Python 3. There are no npm dependencies.
 
-- Node.js 20 or later
-- npm 10 or later
-
-Install dependencies and start the development server:
-
-```bash
+```sh
 npm ci
 npm run dev
 ```
 
-The local site is served at `http://127.0.0.1:5173/` by default.
+Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check JavaScript syntax and local links. Run `npm run build:pages` and `npm run preview` to inspect the Pages build on port 4173. The existing Pages workflow publishes `dist/` from main.
 
-## Available commands
+## Editing
 
-```bash
-npm run dev      # Start the local development server
-npm test         # Run the motion and layout contract tests
-npm run build    # Create a production build in dist/
-npm run build:pages # Create the GitHub Pages build and route entries
-npm run preview  # Preview the production build locally
-```
+- Edit the conference text, organiser links and sponsorship details in `site/index.html`. Keep tier labels and prices consistent with `site/sponsors.js`.
+- Edit Behind the Design in `site/design/` and the Code of Conduct in `site/conduct/`.
+- Use relative links for GitHub Pages. The build redirects older speaker and schedule bookmarks to the homepage and the old coc URL to the Code of Conduct.
+- Test keyboard navigation, narrow screens and the pause button. Pausing switches to normal document flow. The site respects reduced motion.
+- Illustration and lettering generators live in `art/`. Generated assets are checked in so ordinary site changes need no asset build.
+## Visual references
 
-## Routes
+- Singapore: [NParks’ national flower record](https://www.nparks.gov.sg/florafaunaweb/flora/2/5/2539), *Papilionanthe* (Vanda) Miss Joaquim.
+- Japan: [JNTO’s Heian-jingu shrine guide](https://www.japan.travel/en/spot/1195/) for the distinct threshold and roof silhouettes. The illustration is an original composite, not a reconstruction of a named shrine.
+- Taiwan: [Taiwan Forestry and Nature Conservation Agency’s Alishan guide](https://www.forest.gov.tw/EN/0000184) for the forest railway and cypress landscape. The illustration is not a railway route map.
 
-- `/` — conference landing page
-- `/schedule` — illustrative conference schedule
-- `/speakers` — speaker directory
-- `/coc` — Code of Conduct
+## Editing Chinatown
 
-## Accessibility
-
-The interface includes keyboard-operable controls, semantic landmarks, responsive navigation, and visible focus states. Decorative motion is hidden from assistive technology and must remain non-blocking.
-
-When changing animations or layout, run both the test suite and production build. Please also check that the full motion system remains smooth and non-blocking at compact widths before opening a pull request.
-
-## Contributing
-
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and pull-request workflow.
-
-## Deployment
-
-The site deploys to GitHub Pages from `main` through `.github/workflows/deploy-pages.yml`.
-Repository administrators must select **GitHub Actions** under **Settings → Pages → Build and deployment** once. See [the GitHub Pages deployment guide](docs/deployment/github-pages.md) for the architecture and verification checklist.
-
-## License
-
-This project is available under the [MIT License](LICENSE).
+The opening artwork is procedural SVG. Edit the temple, shophouses, lanterns and road in `art/chinatown.mjs` and run `node art/chinatown.mjs` from the project root. Commit the generated `site/chinatown.svg` as well. This uses only Node's built-in modules. The moving bus and street lighting live in `site/estate.js`. Preview with `python3 -m http.server 8000 --directory site`.

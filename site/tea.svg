@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 864">
+ <defs>
+  <linearGradient id="glass"><stop stop-color="#965423"/><stop offset=".28" stop-color="#fff0ca"/><stop offset=".78" stop-color="#c58947"/><stop offset="1" stop-color="#fff0ba"/></linearGradient>
+  <circle id="b" r="29" fill="#251724" stroke="#693e35" stroke-width="3"/>
+ </defs>
+ <g stroke="#ffe7ab" stroke-width="6" fill="url(#glass)">
+  <path d="M52 240L100 759Q270 834 440 759L488 240Z"/>
+  <ellipse cx="270" cy="243" rx="230" ry="41"/>
+  <path d="M260 236L325 26L389 42L324 252Z"/>
+  <circle cx="270" cy="465" r="98" fill="#142d3c"/>
+  <path d="M190 490L260 422L327 490L347 465M208 524Q270 507 332 524" fill="none"/>
+  <circle cx="310" cy="424" r="15"/>
+ </g>
+ <defs><g id="row"><use href="#b" x="140"/><use href="#b" x="192"/><use href="#b" x="244"/><use href="#b" x="296"/><use href="#b" x="348"/><use href="#b" x="400"/></g></defs>
+ <use href="#row" y="620"/><use href="#row" y="680"/><use href="#row" y="738"/>
+</svg>
