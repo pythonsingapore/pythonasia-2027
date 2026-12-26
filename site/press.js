@@ -1128,7 +1128,35 @@
   new ResizeObserver(measureNav).observe(marker.parentElement);
   const advance=document.querySelector('.scroll');
   const toggle=document.querySelector('#motion');
+  const mobileMenu=document.querySelector('#mobile-menu');
+  const openMenu=document.querySelector('#open-menu');
+  const mobileMotion=document.querySelector('#menu-motion');
+  const menuViewport=matchMedia('(max-width: 768px), (pointer: coarse) and (max-height: 525px)');
+  openMenu.onclick=()=>{
+    mobileMenu.showModal();
+    mobileMenu.scrollTop=0;
+    openMenu.setAttribute('aria-expanded','true');
+  };
+  mobileMenu.onclose=()=>openMenu.setAttribute('aria-expanded','false');
+  menuViewport.addEventListener('change',()=>{if(!menuViewport.matches)mobileMenu.close()});
+  mobileMenu.onclick=e=>{
+    if(e.target===mobileMenu){
+      const r=mobileMenu.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mobileMenu.close();
+      return;
+    }
+    const action=e.target.closest('button,a');
+    if(!action)return;
+    mobileMenu.close();
+    if(action===mobileMotion)toggle.click();
+    else if(action.id==='menu-contact')details.showModal();
+    else if(action.hash&&action.hash===location.hash){
+      e.preventDefault();
+      jumpToFragment();
+    }
+  };
   function setMotionUI(){
+    mobileMotion.textContent=paused||still?'Play motion':'Pause motion';
     const stop=paused||still;
     document.documentElement.classList.toggle('halted',stop);
     const label=stop?'Play motion':'Pause motion and use standard scrolling';

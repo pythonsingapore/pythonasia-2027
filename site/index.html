@@ -44,7 +44,20 @@
    <button type="button" id="motion" aria-label="Pause motion" title="Pause motion">
      <svg viewBox="0 0 28 28" aria-hidden="true"><path class="pause" d="M11 9.3V18.7M17 9.3V18.7"/><path class="play" d="M11 8L20 14 11 20Z"/></svg>
    </button>
+   <button type="button" id="open-menu" aria-label="Open menu" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+   </button>
  </header>
+ <dialog id="mobile-menu" aria-labelledby="menu-title">
+   <div class="menu-title"><span id="menu-title">Python Asia 2027</span><button type="button" aria-label="Close menu" autofocus>×</button></div>
+   <a href="#intro">Home</a>
+   <a href="#cfp">Call for Proposals</a>
+   <a href="#sponsors">Sponsorship</a>
+   <a href="design/">Behind the Design</a>
+   <a href="conduct/">Code of Conduct</a>
+   <button type="button" id="menu-contact" aria-haspopup="dialog">Contact Information</button>
+   <button type="button" id="menu-motion">Pause motion</button>
+ </dialog>
  <main>
   <section class="opening" id="intro" aria-labelledby="python">
     <h1 id="python"><span>Python</span> <span>Asia <span class="year">2027</span></span></h1>
