@@ -75,15 +75,36 @@ window.createInkWash=function(){
     }
     const q=clamp((t-.255)/.745),front=q*(.49+q*.96);
     const data=image.data;
-    for(let i=0,k=0;i<ink.length;i++,k+=4){
-      const sx=(i%w)-shiftX,sy=((i/w)|0)-shiftY;
-      const distance=(sx<0||sx>=w||sy<0||sy>=h?
-        Math.sqrt((sx-sheet.cx)**2+(sy-sheet.cy)**2)/radius:wet[sy*w+sx])-front;
-      const rim=clamp(1-Math.abs(distance)/(.013+.022*q))*clamp(q*38);
-      const edge=Math.abs(luma[i]-(luma[i-w-1]??luma[i]));
-      const v=Math.max(23,246-Math.max(0,137-luma[i])*1.45-edge*1.65+ink[i])*(1-.91*rim);
-      data[k]=v+2;data[k+1]=v;data[k+2]=v-5;
-      data[k+3]=q===0?255:255*clamp(.42+distance*75);
+    // Once the train fixes the point of impact, the grain, grey values and
+    // distances stay constant. Only the advancing edge changes each frame.
+    if(!sheet.tones){
+      if(impact){
+        sheet.tones=new Float64Array(ink.length);
+        sheet.distance=new Float32Array(ink.length);
+      }
+      for(let i=0,k=0;i<ink.length;i++,k+=4){
+        const edge=Math.abs(luma[i]-(luma[i-w-1]??luma[i]));
+        const v=Math.max(23,246-Math.max(0,137-luma[i])*1.45-edge*1.65+ink[i]);
+        if(impact){
+          const sx=(i%w)-shiftX,sy=((i/w)|0)-shiftY;
+          sheet.tones[i]=v;
+          sheet.distance[i]=sx<0||sx>=w||sy<0||sy>=h?
+            Math.hypot(sx-sheet.cx,sy-sheet.cy)/radius:wet[sy*w+sx];
+        }else{
+          data[k]=v+2;data[k+1]=v;data[k+2]=v-5;data[k+3]=255;
+        }
+      }
+    }
+    if(impact){
+      const {tones,distance}=sheet;
+      const width=.013+.022*q,power=.91*clamp(q*38);
+      for(let i=0,k=0;i<tones.length;i++,k+=4){
+        const d=distance[i]-front;
+        if(d<-.006){data[k+3]=0;continue}
+        const v=tones[i]*(1-power*clamp(1-Math.abs(d)/width));
+        data[k]=v+2;data[k+1]=v;data[k+2]=v-5;
+        data[k+3]=q===0?255:255*clamp(.42+d*75);
+      }
     }
     g.putImageData(image,0,0);
     g.globalAlpha=1;g.fillStyle='#121419';

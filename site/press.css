@@ -193,18 +193,18 @@ nav button[aria-current] svg { filter:drop-shadow(0 0 7px #ffbe534d) }
 
 /* Native scroll and original local artwork while scripts load or are disabled. */
 :root:not(.pressed) .opening { background:radial-gradient(ellipse at 70% 47%,#12254b,transparent 85%) }
-:root:not(.pressed) .opening::before { content:'';position:absolute;inset:auto 0 0;height:min(36vh,29vw);background:url("chinatown.svg") 44% bottom / 100% 100% no-repeat;pointer-events:none }
-:root:not(.pressed) .plate { background:url('orchid.svg') center / contain no-repeat }
-:root:not(.pressed) .invitation { background:#21111b url('japan-shrine.svg') 50% 53% / cover no-repeat }
+:root:not(.pressed):not(.starting) .opening::before { content:'';position:absolute;inset:auto 0 0;height:min(36vh,29vw);background:url("chinatown.svg") 44% bottom / 100% 100% no-repeat;pointer-events:none }
+:root:not(.pressed):not(.starting) .plate { background:url('orchid.svg') center / contain no-repeat }
+:root:not(.pressed):not(.starting) .invitation { background:#21111b url('japan-shrine.svg') 50% 53% / cover no-repeat }
 :root:not(.pressed) .invitation .plate { background:none }
-:root:not(.pressed) .impressions { background:#0a1f26 url('taiwan-alishan.svg') 50% 53% / cover no-repeat }
-:root:not(.pressed) .impressions .plate { background-image:url('tea.svg'); filter:sepia(1) saturate(2.8) }
+:root:not(.pressed):not(.starting) .impressions { background:#0a1f26 url('taiwan-alishan.svg') 50% 53% / cover no-repeat }
+:root:not(.pressed):not(.starting) .impressions .plate { background-image:url('tea.svg'); filter:sepia(1) saturate(2.8) }
 :root:not(.pressed) .impressions div:nth-of-type(2) > .plate { filter:grayscale(1) }
 :root:not(.pressed) .impressions div:nth-of-type(3) > .plate { filter:sepia(1) saturate(3) hue-rotate(-25deg) }
 @media (max-aspect-ratio:1/1) {
   :root:not(.pressed) .opening { background-size:100% 20%,cover }
   :root:not(.pressed) .opening::before {height:min(22.6vh,47vw);background-size:auto 100%;background-position:38% bottom}
-  :root:not(.pressed) .invitation { background:linear-gradient(180deg,#130c1d80,#130c1da1 34%,#130c1d00 52%),url("japan-shrine.svg") 78% 53% / cover no-repeat }
+  :root:not(.pressed):not(.starting) .invitation { background:linear-gradient(180deg,#130c1d80,#130c1da1 34%,#130c1d00 52%),url("japan-shrine.svg") 78% 53% / cover no-repeat }
   :root:not(.pressed) .impressions { background-position:73.8% 43.5% }
 }
 

@@ -111,10 +111,11 @@
   }
   const tunnel=new Path2D(mask);
   // Rasterise the engraved plates once, then re-use them at every distance.
-  const plates=drawings.map(inks=>{
+  let plates;
+  const makePlates=()=>drawings.map(inks=>{
     const canvas=document.createElement('canvas');
     canvas.width=324;canvas.height=192;
-    const c=canvas.getContext('2d',{willReadFrequently:true});
+    const c=canvas.getContext('2d');
     c.setTransform(3,0,0,3,162,180);
     for(const {color,path} of inks){const outline=new Path2D(path);
       if(Array.isArray(color)){
@@ -216,7 +217,7 @@
   function makeLantern(){
     const plate=document.createElement('canvas');
     plate.width=460;plate.height=520;
-    const g=plate.getContext('2d',{willReadFrequently:true});g.setTransform(3,0,0,3,230,266);
+    const g=plate.getContext('2d');g.setTransform(3,0,0,3,230,266);
     glow(g,0,4,76,82,'#ff812d',.28);
     const paper=g.createLinearGradient(0,-39,0,36);
     for(const [t,color] of [[0,'#f54723'],[.36,'#ff652d'],[.7,'#ffb137'],[1,'#fff7a6']])paper.addColorStop(t,color);
@@ -233,7 +234,7 @@
     glow(g,0,31,18,8,'#ffc138',.92);glow(g,0,30,8,11,'#fffab4',1);
     return plate;
   }
-  const lantern=makeLantern();
+  let lantern;
   const festival=[
     [94,232,.18],[330,163,.26],[455,224,.58],[684,288,.18],
     [542,139,.15],[277,313,.3],[374,256,.18],[166,269,.4],
@@ -261,6 +262,8 @@
   }
 
   window.drawAlishan=(c,f,state)=>{
+    plates??=makePlates();
+    lantern??=makeLantern();
     const {time,p,alpha=1,still,compact,pointer,kick=0}=state;
     if(alpha<.001)return;
     const t=still?0:time,px=still?0:(pointer?.x||0);

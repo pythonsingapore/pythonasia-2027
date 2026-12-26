@@ -19,3 +19,16 @@ for(const name of readdirSync('site',{recursive:true})){
     }
   });
 }
+
+test('The worker and the no-script view show the same Chinatown', async()=>{
+  const {default:draw}=await import('./site/chinatown-worker.js');
+  assert.equal(draw(),readFileSync('site/chinatown.svg','utf8'));
+});
+
+test('Deferred scene files and compact fonts are in the static site',()=>{
+  for(const asset of ['chinatown-worker.js','japan-shrine.svg','taiwan-base.svg','type/ming-tc.woff2','conduct/myeongjo.woff2']){
+    const bytes=readFileSync(join('site',asset));
+    assert(bytes.length>0,asset);
+    if(asset.endsWith('.woff2'))assert.equal(bytes.toString('ascii',0,4),'wOF2');
+  }
+});

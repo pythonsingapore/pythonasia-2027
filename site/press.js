@@ -301,23 +301,18 @@
     ctx.imageSmoothingQuality='low';
     frame(performance.now(),true);
   }
-  // Print each upcoming plate in a different idle period, away from scroll.
-  function warmCache(){
-    const stamp=measured;
-    const jobs=[()=>{loadRegion(1);buildDeck(1)},()=>impression(1,layout[1].plates[0].w),()=>buildDeck(2)];
-    function next(){
-      if(!jobs.length||failed||stamp!==measured)return;
-      const work=()=>{
-        if(stamp!==measured||failed)return;
-        if(document.hidden)return;
-        if(!voyage&&Math.abs(Math.min(2,Math.max(0,window.scrollY/height))-displayPhase)<.005)jobs.shift()();
-        next();
-      };
-      if(window.requestIdleCallback)requestIdleCallback(work,{timeout:1200});
-      else setTimeout(work,140);
-    }
-    requestAnimationFrame(next);
+  // Prepare the paper glider only after a visitor starts the journey.
+  function warmGlider(){
+    if(still||compact||sheets[1]||warming)return;
+    warming=true;
+    const work=()=>{
+      warming=false;
+      if(!still&&!failed&&!document.hidden&&layout.length)impression(1,layout[1].plates[0].w);
+    };
+    if(window.requestIdleCallback)requestIdleCallback(work,{timeout:900});
+    else setTimeout(work,80);
   }
+  let warming=false;
 
   // Each petal is a tight, independent printing plate. Ink the dense mesh
   // once, then flex its silhouette around the same point as the real throat.
@@ -742,12 +737,16 @@
     if(!url)return null;
     const image=new Image();
     image.addEventListener('load',()=>frame(performance.now(),true));
+    image.decoding='async';
     image.dataset.src=url;
     return image;
   });
   function loadRegion(i){
     const image=regional[i];
-    if(!image.hasAttribute('src'))image.src=image.dataset.src;
+    if(!image.hasAttribute('src')){
+      image.src=image.dataset.src;
+      if(i===1)warmGlider();
+    }
   }
   const regionCache=new Map();
   function regionFrame(n,off=0,base=false){
@@ -839,9 +838,25 @@
   }
   // The orchid's gilt edge becomes the rim of both suns. The same small
   // spark travels along the arc even when the visitor reverses direction.
+  // The scattering and the background share a small, fixed palette.
+  const starTiles=new Map();
   function star(g,x,y,r,a,color='#ffdfa0'){
     if(a<.008||r<.25)return;
-    g.save();g.translate(x,y);g.globalAlpha*=a;
+    let tile=starTiles.get(color);
+    if(!tile){
+      tile=make(108,108);
+      const brush=tile.getContext('2d');
+      brush.translate(54,54);
+      drawStar(brush,20,color);
+      starTiles.set(color,tile);
+    }
+    const alpha=g.globalAlpha;
+    g.globalAlpha=alpha*a;
+    g.drawImage(tile,x-2.7*r,y-2.7*r,5.4*r,5.4*r);
+    g.globalAlpha=alpha;
+  }
+  function drawStar(g,r,color){
+    g.save();
     glint(g,0,0,2.7*r,.42,color);
     g.beginPath();g.moveTo(0,-r);
     for(let k=0;k<4;k++){
@@ -1045,12 +1060,12 @@
     for(const m of parts)draw(m,time);
   }
   function art(p,time,ms){
+    if(p<=.115)return resting(0,0,time,ms);
+    if(p>=1.855)return resting(2,-rise,time,ms);
     const bloom=layout[0].plates[0],medals=layout[2].plates;
     const f=regionFrame(1),glider={...layout[1].plates[0],x:f.x+996*f.zoom,y:f.y+522*f.zoom};
     const t=smooth(.115,.895,p),u=smooth(1.095,1.855,p);
-    if(!t)return resting(0,0,time,ms);
     if(t===1&&!u)return resting(1,0,time,ms);
-    if(u===1)return resting(2,-rise,time,ms);
     const portrait=W<=H;
     if(t<1){
       const b=sin(Math.PI*t);
@@ -1183,6 +1198,16 @@
     advance.style.pointerEvents=abs(n-p)>.23?'none':'auto';
     advance.tabIndex=abs(n-p)>.23?-1:0;
   }
+  // Start the next illustration on intent, before the scroll crosses the scene boundary.
+  function prepareNext(){
+    if(displayPhase<1)loadRegion(1);
+    if(displayPhase>=.6)loadRegion(2);
+  }
+  addEventListener('touchmove',()=>{if(!covered())prepareNext()},{passive:true});
+  addEventListener('wheel',e=>{if(e.deltaY>0&&!covered())prepareNext()},{passive:true});
+  stops.forEach((button,n)=>{
+    if(n)button.addEventListener('pointerenter',()=>loadRegion(n),{once:true});
+  });
   function go(n){
     if(n>0)loadRegion(1);if(n===2)loadRegion(2);
     if(failed){sections[n].scrollIntoView();return}
@@ -1267,14 +1292,12 @@
     if(document.hidden||!layout.length)return;
     const y=window.scrollY;
     const target=Math.min(2,Math.max(0,y/height));
-    if(target>0||still&&H>height)loadRegion(1);
-    if(target>.7)loadRegion(2);
+    if((target>0&&target<1.805)||(still&&H>height))loadRegion(1);
+    if(target>.65)loadRegion(2);
     const dt=last?Math.max(0,ms-last):16.667;
 
-    if(!force&&!voyage&&target===displayPhase&&document.querySelector('dialog[open]')){
-      last=ms;return;
-    }
-    if(!force&&!still&&!paused&&last)pace(dt);
+
+    if(!force&&!still&&!paused&&last&&!ambient)pace(dt);
     const begin=performance.now();
     if(!still&&!paused)clock+=dt;
     if(voyage){
@@ -1337,7 +1360,7 @@
       }
     }
     const japan=smooth(.29,.75,p);
-    if(japan<1||!regional[1].naturalWidth)ctx.drawImage(ground,0,0,W,H);
+    if((japan<1||!regional[1].naturalWidth)&&(p<1.805||!regional[2].naturalWidth))ctx.drawImage(ground,0,0,W,H);
     if(p<1.805||!regional[2].naturalWidth)placeRegion(1,japan,time,clock);
     enginePosition=null;
     sunrise(p,time);
@@ -1348,11 +1371,26 @@
     if(changed&&pointer.inside&&!paused)aim((pointer.targetX+1)*W*.5,(pointer.targetY+1)*H*.5);
     if(!compact&&changed&&!force&&performance.now()-begin>20&&++slowFrames>4)compact=true;
   }
+  // The slow ambient drift needs fewer paints than a swipe or a train arrival.
+  // Keep elapsed time continuous and never count intentionally skipped frames as lag.
+  let ambient=false,activeUntil=0;
+  const covered=()=>mobileMenu.open||details.open;
   function tick(t){
-    raf=0;frame(t);
-    if(!document.hidden&&!still&&!paused&&!failed&&window.scrollY<2*height+H)start();
+    raf=0;
+    if(covered()){last=0;return}
+    const y=window.scrollY;
+    const settled=!still&&!paused&&!voyage&&clock>2800&&t>activeUntil&&
+      (displayPhase===0||displayPhase===1)&&y===displayPhase*height;
+    if(!settled||t-last>=32){
+      frame(t);
+      ambient=settled;
+    }
+    if(!still&&!paused&&(voyage||y<2*height+H))start();
+    else last=0;
   }
-  function start(){if(!raf&&!document.hidden&&!failed)raf=requestAnimationFrame(tick)}
+  function start(){if(!raf&&!document.hidden&&!failed&&!covered())raf=requestAnimationFrame(tick)}
+  function interact(){activeUntil=performance.now()+1600;start()}
+  for(const dialog of [mobileMenu,details])dialog.addEventListener('close',()=>{last=0;start()});
   let queued=false;
   function resize(){
     if(queued||failed)return;
@@ -1382,7 +1420,7 @@
   function pluck(id,u=0,v=0){
     if(still||paused||failed)return;
     pulses[id]={time:clock,u,v};
-    start();
+    interact();
   }
   function leave(){
     pointer.targetX=0;pointer.targetY=0;pointer.inside=false;
@@ -1399,6 +1437,7 @@
     if(e.target.closest('a')||still||paused||failed||!main.contains(e.target)){leave();return}
     if(e.pointerId===contact.id&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>12)contact.id=null;
     if(e.pointerType==='touch')return;
+    interact();
     pointer.inside=true;
     pointer.targetX=e.clientX/W*2-1;pointer.targetY=e.clientY/H*2-1;
     aim(e.clientX,e.clientY);
@@ -1443,7 +1482,7 @@
     layoutPage();
     if(!failed){
       canvas.hidden=false;document.documentElement.classList.add('pressed');
-      jumpToFragment();start();if(!still)warmCache()
+      jumpToFragment();start()
     }
   }catch(error){fallback(error)}
 })();

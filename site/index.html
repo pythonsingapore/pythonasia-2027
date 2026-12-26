@@ -8,16 +8,19 @@
   <link rel="icon" href="seal.svg" type="image/svg+xml">
   <link rel="preload" href="type/orchid-tide.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="type/DMSans_400Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Keep fallback illustrations available if scripts fail or are disabled.
+    document.documentElement.classList.add('starting');
+    addEventListener('load',()=>document.documentElement.classList.remove('starting'),{once:true});
+  </script>
   <link rel="stylesheet" href="type/orchid-type.css">
   <link rel="stylesheet" href="press.css">
-  <link rel="preload" as="image" href="chinatown.svg">
   <script defer src="estate.js"></script>
   <script defer src="shrine.js"></script>
   <script defer src="alishan.js"></script>
   <script defer src="ink.js"></script>
   <script defer src="tea.js"></script>
   <script defer src="press.js"></script>
-  <link rel="preload" href="type/ming-tc.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="sponsors.css">
   <script defer src="sponsors.js"></script>
 </head>

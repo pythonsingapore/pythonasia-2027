@@ -28,4 +28,4 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 
 ## Editing Chinatown
 
-The opening artwork is procedural SVG. Edit the temple, shophouses, lanterns and road in `art/chinatown.mjs` and run `node art/chinatown.mjs` from the project root. Commit the generated `site/chinatown.svg` as well. This uses only Node's built-in modules. The moving bus and street lighting live in `site/estate.js`. Preview with `python3 -m http.server 8000 --directory site`.
+The opening artwork is procedural SVG. Edit the temple, shophouses, lanterns and road in `site/chinatown-worker.js` and run `node art/chinatown.mjs` from the project root. Commit the generated `site/chinatown.svg` as well. This uses only Node's built-in modules. The moving bus and street lighting live in `site/estate.js`. Preview with `python3 -m http.server 8000 --directory site`.

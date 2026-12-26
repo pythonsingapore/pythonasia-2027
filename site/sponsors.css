@@ -114,7 +114,7 @@
   .rolls li+li{margin-top:4px}
 }
 
-@font-face{font-family:Ming;src:url(type/ming-tc.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:Ming;src:url(type/ming-tc.woff2) format("woff2");font-weight:700;font-display:swap}
 #sponsorship,.impressions>div h2,.rolls h3,.rolls article>a{font-family:Ming,serif;font-weight:700}
 #sponsorship{font-size:min(6vw,8vh)}
 .impressions{--sign:clamp(66px,10vh,88px);--foot:max(22px,3vh,env(safe-area-inset-bottom));padding-bottom:calc(var(--sign) + var(--foot) + 24px)}

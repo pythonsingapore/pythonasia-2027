@@ -4,7 +4,31 @@
   'use strict';
   const street=new Image();
   window.estateImage=street;
-  street.src='chinatown.svg';
+  // The tiny drawing program yields the exact checked-in SVG. Release the
+  // temporary URL and worker on success, failure or a blocked worker policy.
+  let worker,localURL;
+  function release(){
+    worker?.terminate();
+    worker=null;
+    if(localURL)URL.revokeObjectURL(localURL);
+    localURL=null;
+  }
+  function fallback(){
+    release();
+    street.onerror=null;
+    street.src='chinatown.svg';
+  }
+  street.decoding='async';
+  street.onload=release;
+  street.onerror=fallback;
+  try{
+    worker=new Worker('chinatown-worker.js');
+    worker.onerror=fallback;
+    worker.onmessage=({data})=>{
+      localURL=URL.createObjectURL(data);
+      street.src=localURL;
+    };
+  }catch{fallback()}
   let scene;
 
   // Draw the bus once. Align its forward lights and wheels to the road.

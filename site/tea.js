@@ -12,9 +12,9 @@ window.drawTea=(()=>{
   };
   function build(k){
     const [light,mid,dark,cream,tea,syrup]=colours[k];
-    function plate(){
-      const c=document.createElement('canvas');c.width=540;c.height=864;
-      const g=c.getContext('2d',{willReadFrequently:true});g.translate(270,450);return g;
+    function plate(pearl=false){
+      const c=document.createElement('canvas');c.width=pearl?64:540;c.height=pearl?64:864;
+      const g=c.getContext('2d');g.translate(pearl?32:270,pearl?32:450);return g;
     }
     const base=plate(),glass=plate();
     let g=base;
@@ -76,7 +76,7 @@ window.drawTea=(()=>{
     path('M-36 0 L-36 -209 H36 V0 Q0 13 -36 0Z',grad(-36,0,36,0,dark,mid,light,mid,dark),light,2);
     ellipse(g,0,-209,37,10,light);ellipse(g,0,-209,30,7,'#251921');g.restore();
     path('M-220 -171 C-142 -133 142 -133 220 -171',null,light,4);
-    const pearl=plate();
+    const pearl=plate(true);
     const shine=pearl.createRadialGradient(-10,-13,1,0,0,31);
     [light,'#734b45','#301d29','#150f20','#080815'].forEach((c,i)=>shine.addColorStop([0,.11,.34,.72,1][i],c));
     ellipse(pearl,0,0,30,30,shine);ellipse(pearl,-10,-13,6,4,'#fff9e6ba');
@@ -93,7 +93,7 @@ window.drawTea=(()=>{
     if(!cup.still&&(d.age<0||d.age>1.05)){
       cup.still=document.createElement('canvas');
       cup.still.width=540;cup.still.height=864;
-      g=cup.still.getContext('2d',{willReadFrequently:true});g.translate(270,450);
+      g=cup.still.getContext('2d');g.translate(270,450);
     }
     g.drawImage(back,-270,-450);
     for(let row=0;row<3;row++){
@@ -104,7 +104,7 @@ window.drawTea=(()=>{
         const lift=age>0&&age<.88?Math.abs(Math.sin(age*7.14))*(1-age/.88)**2:0;
         const x=(j-(count-1)*.5)*53+6*Math.sin(s)+lift*12*Math.cos(s);
         const y=190+row*55+6*Math.cos(s)-x*x*.00064-lift*(105+48*Math.sin(s));
-        g.drawImage(pearl,238,418,64,64,x-32,y-32,64,64);
+        g.drawImage(pearl,x-32,y-32,64,64);
       }
     }
     g.drawImage(front,-270,-450);
