@@ -25,74 +25,103 @@ function portrait(i){
  </g><path stroke="${i===1?'#ffe4b3':'#9d3c35'}" stroke-width="2" fill="none" d="M43 67Q50 74 57 66"/>
  <circle cx="36" cy="55" r="2.6"/><circle cx="64" cy="55" r="2.6"/></svg>`;
 }
-const reel=el('.reel'),roster=el('.roster'),days=[...el('.days').children];
-const count=talks.length, number=i=>String(i+1).padStart(2,'0');
-reel.innerHTML=talks.map(([name,city,time,title,bio],i)=>`
- <div class="leaf" role="group" aria-roledescription="slide" aria-label="${i+1} of ${count}">
-  <div class="cameo" style="--dye:${['#db7469','#48a9a9','#a276bf','#6388c4','#e59758','#489f83'][i]}">${portrait(i)}</div>
-  <div class="profile"><h3>${name}</h3><span>${city}</span>
-  <p>${bio}</p><a href="#schedule" data-slot="${i}">${title} ↗</a>
-  <small>Day ${1+Math.floor(i/3)} · ${time} SGT · Sample talk</small></div>
- </div>`).join('');
-roster.innerHTML=talks.map(([name],i)=>`<button><span>${number(i)}</span>${name}</button>`).join('');
-const slides=[...reel.children], options=[...roster.children];
+const reel=el('.reel'), roster=el('.roster'), days=[...el('.days').children];
 const previous=el('.switch button'),next=el('.switch button:last-child');
-let current=-1;
-function sync(){
- const progress=reel.scrollTop/(reel.clientHeight||1);
- const index=Math.max(0,Math.min(count-1,Math.round(progress)));
- const still=document.documentElement.classList.contains('halted');
- slides.forEach((slide,i)=>{
-  const offset=Math.max(-1,Math.min(1,i-progress));
-  slide.style.transform=still?'':`perspective(950px) rotateX(${-offset*48}deg) scale(${1-offset*offset*.13})`;
-  slide.style.opacity=1-Math.abs(offset)**2;
- });
- if(current===index)return;
- current=index;
- options.forEach((btn,i)=>{
-  btn.setAttribute('aria-pressed',i===index);
-  slides[i].inert=i!==index;
- });
- previous.disabled=index===0;
- next.disabled=index===count-1;
- el('.switch span').textContent=number(index)+' / '+number(count-1);
+const count=talks.length,number=i=>String(i+1).padStart(2,'0');
+const colours=['#983045','#146679','#683d76','#b73e29','#166555','#375391'];
+const motion=()=>document.documentElement.classList.contains('pinned');
+reel.innerHTML=talks.map(([name,city,time,title,bio],i)=>`
+ <div class="film" role="group" aria-roledescription="slide" aria-label="${i+1} of ${count}" style="--ink:${colours[i]}">
+  <button class="poster" aria-label="${name}, ${title}. Show biography">
+   ${portrait(i)}<span class="origin">${city}</span><span class="serial">${number(i)}</span>
+   <span class="caption"><span class="byline">${name}</span><span class="talk">${title}</span>
+   <span class="stamp">Day ${1+Math.floor(i/3)} · ${time} SGT <span>Bio ↻</span></span></span>
+  </button>
+  <div class="reverse" inert>
+   <button class="return" aria-label="Return to ${name}’s portrait">↶ Portrait</button>
+   <span class="byline">${name}</span><p>${bio}</p>
+   <a href="#schedule" data-slot="${i}">View talk →</a>
+  </div>
+ </div>`).join('');
+roster.innerHTML=talks.map(([name],i)=>`<option value="${i}">${number(i)} · ${name}</option>`).join('');
+const cards=[...reel.children];
+let current=Math.min(2,count-1),drag=null,blockClick=false;
+function turn(card,open,focus=false){
+ const [front,back]=card.children;
+ card.classList.toggle('turned',open);
+ front.inert=open;
+ back.inert=!open;
+ if(focus)(open?back.querySelector('button'):front).focus({preventScroll:true});
 }
-function show(i,instant=false){
- const still=instant||document.documentElement.classList.contains('halted');
- reel.scrollTo({top:i*reel.clientHeight,behavior:still?'instant':'smooth'});
- if(still)sync();
+function show(i,flip=false,focus=false){
+ if(i<0||i>=count)return;
+ current=i;
+ cards.forEach((card,n)=>{
+  const d=n-current,dist=Math.abs(d);
+  card.style.setProperty('--step',d);
+  card.style.setProperty('--scale',dist ? .84 : 1);
+  card.style.zIndex=count-dist;
+  card.style.opacity=dist<2?1:dist===2 ? .48 : 0;
+  card.style.filter=dist?'brightness(.68)':'none';
+  card.inert=dist>2;
+  card.firstElementChild.tabIndex=dist?-1:0;
+  turn(card,n===current&&flip,focus&&n===current);
+ });
+ previous.disabled=i===0;
+ next.disabled=i===count-1;
+ roster.value=String(i);
+ el('.counter').textContent=number(i)+' / '+number(count-1);
+ el('.announce').textContent=talks[i][0]+', '+talks[i][3];
 }
-options.forEach((button,i)=>button.onclick=()=>show(i));
+cards.forEach((card,i)=>{
+ card.firstElementChild.onclick=e=>{
+  if(i===current)turn(card,true,true);
+  else show(i,false,e.detail===0);
+ };
+ card.querySelector('.return').onclick=()=>turn(card,false,true);
+});
 previous.onclick=()=>show(current-1);
 next.onclick=()=>show(current+1);
-reel.addEventListener('scroll',sync,{passive:true});
-new ResizeObserver(()=>show(Math.max(0,current),true)).observe(reel);
-reel.onkeydown=e=>{
- if(e.altKey||e.ctrlKey||e.metaKey)return;
- const i=({ArrowUp:current-1,ArrowDown:current+1,Home:0,End:count-1})[e.key];
- if(i>=0&&i<count){e.preventDefault();show(i)}
-};
-// A wheel gesture advances one portrait. Native touch snapping and edge
-// chaining remain available, and the rest of the page never captures input.
-let accumulated=0,lastWheel=0,advanced=false;
-el('.salon').addEventListener('wheel',e=>{
- if(e.ctrlKey||e.shiftKey||!e.cancelable||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
- const now=performance.now(),dir=Math.sign(e.deltaY);
- if(now-lastWheel>155||dir*accumulated<0){accumulated=0;advanced=false}
+roster.onchange=()=>show(Number(roster.value));
+el('.salon').addEventListener('keydown',e=>{
+ if(e.target===roster||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape')turn(cards[current],false,true);
+ const i=({ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:count-1})[e.key];
+ if(i>=0&&i<count){e.preventDefault();show(i,false,true)}
+});
+// Keep vertical gestures native. Horizontal drags and trackpad swipes
+// move the gallery, with only one card change per trackpad gesture.
+let lastWheel=0,delta=0,stepped=false;
+reel.addEventListener('wheel',e=>{
+ if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+ const now=performance.now();
+ if(now-lastWheel>165||e.deltaX*delta<0){delta=0;stepped=false}
  lastWheel=now;
- if(!advanced&&(current+dir<0||current+dir>=count)){
-  // A snapped scroller can consume the boundary wheel even at its limit.
-  e.preventDefault();
-  window.scrollBy({top:e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1),behavior:'instant'});
-  return;
+ delta+=e.deltaX*(e.deltaMode?20:1);
+ if(!stepped&&Math.abs(delta)>26){stepped=true;show(current+Math.sign(delta))}
+},{passive:true});
+reel.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ blockClick=false;drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+};
+reel.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x;
+ if(!blockClick&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(e.clientY-drag.y)){
+  blockClick=true;reel.setPointerCapture(e.pointerId);
  }
- e.preventDefault();
- accumulated+=e.deltaY*(e.deltaMode?28:1);
- if(!advanced&&Math.abs(accumulated)>=26){
-  advanced=true;
-  show(current+dir);
- }
-},{passive:false});
+ if(blockClick&&motion())reel.style.translate=Math.max(-90,Math.min(90,dx*.48))+'px';
+};
+reel.onpointercancel=()=>{drag=null;reel.style.translate=''};
+reel.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x;
+ if(blockClick&&Math.abs(dx)>35)show(current-Math.sign(dx));
+ drag=null;reel.style.translate='';
+};
+reel.addEventListener('click',e=>{
+ if(blockClick&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 function day(d,selected=-1){
  days.forEach((btn,n)=>btn.setAttribute('aria-pressed',d===n));
  sessions.innerHTML=many(3,k=>{
@@ -105,20 +134,22 @@ days.forEach((btn,i)=>btn.onclick=()=>day(i));
 reel.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
- const current=+link.dataset.slot;
+ const selected=+link.dataset.slot;
  e.preventDefault();
  if(location.hash!=='#schedule')history.pushState(null,'','#schedule');
- day(Math.floor(current/3),current);
+ day(Math.floor(selected/3),selected);
  const schedule=el('#schedule');
  schedule.focus({preventScroll:true});
- schedule.scrollIntoView();
  const talk=sessions.querySelector('details[open]');
- if(talk.getBoundingClientRect().bottom>innerHeight)talk.scrollIntoView({block:'center'});});
+ // Read layout offsets, independent of the animated theatre transform.
+ const overflow=Math.max(0,talk.getBoundingClientRect().bottom-el('.theatre').getBoundingClientRect().top-innerHeight+32);
+ window.scrollTo({top:scrollY+schedule.getBoundingClientRect().top+overflow,behavior:motion()?'smooth':'instant'});
+});
 sessions.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(link)show(+link.dataset.person,true);
 });
-sync();day(0);
+show(current);day(0);
 function theatre(){
  const rosette=many(12,i=>`<path transform="rotate(${30*i})" d="M0 0Q-13-20 0-29Q13-20 0 0M0-10V-23" stroke="#ffc269" fill="#802d22"/>`);
  const puppet=`<path d="M170 325L145 850" stroke="#2e1320" stroke-width="7"/>
@@ -142,67 +173,123 @@ function theatre(){
  ${many(2,i=>`<svg class="shadow" viewBox="0 0 380 800" fill="#230e1a" stroke="#db8542" stroke-width="2" stroke-linejoin="round"><g class="figure">${puppet}</g></svg>`)}
  <div class="embers">${many(22,i=>`<i style="left:${i*37%100}%;animation-delay:-${i*1.7}s"></i>`)}</div>`;
 }
-// One path changes from a round pearl to the rim of the portrait, then
-// folds into a twelve-petal rosette. Its anchors follow the actual layout.
-const bridge=document.createElement('div');
-bridge.className='transition-jewel';
-bridge.setAttribute('aria-hidden','true');
-bridge.innerHTML='<svg viewBox="-105 -105 210 210"><path fill-rule="evenodd"/></svg>';
-el('#programme').append(bridge);
-const rim=bridge.querySelector('path'), stage=el('#schedule'), speakers=el('#speakers');
-const clamp=x=>Math.min(1,Math.max(0,x));
-const ease=x=>x*x*(3-2*x);
-const mix=(a,b,t)=>a+(b-a)*t;
-let pending=false,visible=false;
-function transition(){
- pending=false;
- const rect=speakers.getBoundingClientRect(),h=innerHeight;
- if(rect.top>1.6*h||rect.bottom<0||document.documentElement.classList.contains('halted')){
-  bridge.hidden=true;return;
+// The anchor articles never move. Translate their inner sets so fragment
+// navigation and the position of the programme rows remain predictable.
+const speakers=el('#speakers'),schedule=el('#schedule'),cinema=el('.cinema');
+const stage=el('.stage'),theatreSet=el('.theatre'),fold=el('.fold');
+const night=el('.kowloon'),titles=el('.titles'),beam=el('.beam'),taxi=el('.roadside');
+const clamp=t=>Math.max(0,Math.min(1,t));
+function step(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+let layers,loading=false,queued=false,active=false;
+function prepareStage(){
+ if(!stage.hasChildNodes())stage.innerHTML=theatre();
+}
+// Reuse the original Alishan print, grouping its existing contours by depth.
+async function loadFold(){
+ if(loading||!motion())return;
+ loading=true;
+ try{
+  const response=await fetch('taiwan-alishan.svg');
+  if(!response.ok)throw Error('Alishan unavailable');
+  const svg=new DOMParser().parseFromString(await response.text(),'image/svg+xml').documentElement;
+  const far=[...svg.querySelector('#tw-far').children];
+  const cuts=far.map((item,i)=>item.id.startsWith('tw-ridge-')?i:-1).filter(i=>i>=0);
+  if(cuts.length!==4)throw Error('Missing ridge layers');
+  const group=nodes=>{
+   const g=document.createElementNS(svg.namespaceURI,'g');
+   g.append(...nodes);return g;
+  };
+  const [defs,,trees,bridge,lights,train,ground,tea,hut,cypress]=svg.children;
+  const sky=group(far.slice(0,cuts[0]));
+  const ridges=cuts.map((start,i)=>group(far.slice(start,cuts[i+1])));
+  const parts=[...ridges,trees,group([bridge,lights,train]),group([ground,tea,hut,cypress])];
+  svg.replaceChildren(defs,sky,...parts);
+  svg.setAttribute('preserveAspectRatio','none');
+  fold.prepend(svg);
+  layers={sky,parts,svg};
+  requestUpdate();
+ }catch{
+  // The street still fades in if the optional layered print is unavailable.
+  loading=false;
  }
- const incoming=rect.top>0;
- const t=incoming?ease(clamp(1-rect.top/(h+el('#packages').offsetHeight))):ease(clamp(1-rect.bottom/h));
- const roll=el('.reel').getBoundingClientRect(),cameo=slides[0].firstElementChild;
- const cx=roll.left+cameo.offsetLeft+cameo.offsetWidth/2,cy=roll.top+roll.height/2;
- const cup=el('[data-tier="Silver"]').getBoundingClientRect(),flower=el('#playbill').getBoundingClientRect();
- const sourceX=cup.left+cup.width/2,sourceY=cup.top+cup.height*.67;
- const radius=cameo.offsetWidth*.54;
- const arc=Math.sin(Math.PI*t);
- const x=incoming?mix(sourceX,cx,t)-innerWidth*.22*arc:mix(cx,innerWidth*.5,t)+innerWidth*.21*arc;
- const y=incoming?mix(sourceY,cy,t)-h*.12*arc:mix(cy,flower.top+flower.height*.5,t);
- const r=incoming?mix(8,radius,t**4):mix(radius,24,t**.42);
- const hole=incoming?95*t:95*(1-t);
- const petals=incoming?0:42*t;
- const opacity=incoming?clamp(t*12)*clamp((1-t)*6):clamp(t*9)*clamp((1-t)*8);
- bridge.hidden=opacity===0;
- if(bridge.hidden)return;
- bridge.style.opacity=opacity;
- bridge.style.transform='translate('+x+'px,'+y+'px) scale('+r/100+') rotate('+(t*120)+'deg)';
- const loop=inner=>'M'+many(96,i=>{
-  const a=i*Math.PI/48;
-  const size=inner?hole:100-petals*(1-Math.cos(12*a))/2;
-  return (size*Math.cos(a)).toFixed(1)+','+(size*Math.sin(a)).toFixed(1)+' ';
- })+'Z';
- rim.setAttribute('d',loop(false)+loop(true));
 }
-function requestTransition(){
- if(!pending&&visible){pending=true;requestAnimationFrame(transition)}
+function render(){
+ queued=false;
+ const h=innerHeight,r=speakers.getBoundingClientRect();
+ const live=motion();
+ const incoming=live?clamp(1-r.top/h):1;
+ const outgoing=live?clamp(1-r.bottom/h):0;
+ const entry=step(.59,.95,incoming),exit=step(.10,.6,outgoing);
+ const reveal=step(.22,.77,outgoing);
+ if(r.bottom<h*1.3)prepareStage();
+ if(r.top<h*2&&r.top>0&&!loading)loadFold();
+ const hold=h>=620?Math.max(0,r.height-h):0;
+ const travel=Math.min(-r.top,hold)+Math.max(0,h-r.bottom);
+ cinema.style.transform=live&&r.top<h&&r.bottom>0?'translateY('+travel+'px)':'';
+ cinema.style.opacity=live?step(0,layers ? .18 : .86,incoming):1;
+ cinema.style.visibility=live&&(r.top>=h||r.bottom<=0)?'hidden':'';
+ cinema.style.pointerEvents=entry>.68&&exit<.4?'':'none';
+ night.style.transform=incoming<1?'scale('+(1+.12*(1-step(.12,.96,incoming)))+')':'';
+ night.style.opacity=.32+.68*step(.32,.86,incoming);
+ fold.hidden=!layers||incoming>=.95||incoming<=0;
+ if(!fold.hidden){
+  const {sky,parts,svg}=layers;
+  // Match the framing of the live Taiwan canvas, including the phone crop.
+  const scale=Math.max(r.width/1440,h/900);
+  const width=1440*scale,height=900*scale;
+  const left=(r.width-width)*(r.width<=h ? .738 : .50),top=(h-height)*.435;
+  svg.style.cssText='width:'+width+'px;height:'+height+'px;left:'+left+'px;top:'+top+'px';
+  const pulse=Math.sin(incoming*102)*Math.sin(Math.PI*step(.08,.29,incoming))*4;
+  sky.style.opacity=1-step(.08,.51,incoming);
+  const pivot=(h*.89-top)/scale;
+  parts.forEach((node,i)=>{
+   const z=step(.13+.045*i,.59+.05*i,incoming);
+   node.style.transformOrigin='720px '+pivot+'px';
+   node.style.transform='translate('+pulse*(i%2?1:-1)+'px,'+pulse+'px) scale('+(1+.08*z)+','+(1-.99*z)+')';
+   node.style.opacity=1-step(.75,1,z);
+  });
+  fold.style.setProperty('--mist',Math.sin(Math.PI*step(.23,.95,incoming)));
+  fold.style.setProperty('--track',step(.36,.78,incoming));
+ }
+ titles.style.opacity=entry*(1-exit);
+ titles.style.transform=entry<1||exit?'translate('+((entry-1)*68+exit*75)+'vw,'+((1-entry)*24-exit*31)+'vh)':'';
+ taxi.style.opacity=step(.55,.88,incoming)*(1-step(.32,.62,outgoing));
+ taxi.style.transform='translateX('+((entry-1)*55+exit*100)+'vw)';
+ // Follow the moving headlamp as its cone spreads into a theatre light.
+ if(outgoing>0&&outgoing<.8){
+  const x=el('.cab').getBoundingClientRect().right;
+  beam.style.left=Math.min(innerWidth,x)*(1-reveal)+innerWidth*.5*reveal+'px';
+  beam.style.top=(.92-reveal*.42)*h+'px';
+  beam.style.transform='translate(-50%,-50%) scale('+(reveal+.14)+')';
+ }
+ beam.style.opacity=Math.sin(Math.PI*step(.05,.8,outgoing));
+ const opening=live&&r.bottom>0;
+ theatreSet.style.transform=opening&&r.bottom<h?'translateY('+-r.bottom+'px)':'';
+ theatreSet.style.visibility=opening&&reveal===0?'hidden':'';
+ theatreSet.style.opacity=opening?reveal:1;
+ theatreSet.style.clipPath=opening&&reveal<1?'circle('+(reveal*100)+'vmax at '+(72-22*reveal)+'% '+(90-40*reveal)+'vh)':'';
+ stage.querySelectorAll('.shadow').forEach((obj,i)=>{
+  obj.style.translate=opening?((i?1:-1)*(1-step(.52,1,outgoing))*115)+'% 0':'';
+ });
 }
-new IntersectionObserver(([entry])=>{
- visible=entry.isIntersecting;
- if(visible)requestTransition();else bridge.hidden=true;
-},{rootMargin:'75% 0px'}).observe(speakers);
-addEventListener('scroll',requestTransition,{passive:true});
-addEventListener('resize',requestTransition);
-new MutationObserver(requestTransition).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-
+function requestUpdate(){
+ if(!queued){queued=true;requestAnimationFrame(render)}
+}
 const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
-  target.classList.toggle('playing',isIntersecting);
-  if(!isIntersecting)continue;
-  const layer=target.firstElementChild;
-  if(target.id==='schedule'&&!layer.hasChildNodes())layer.innerHTML=theatre();
+  if(target===speakers){active=isIntersecting;if(active&&target.getBoundingClientRect().top>0)loadFold()}
+  else if(isIntersecting)prepareStage();
  }
+ requestUpdate();
+},{rootMargin:'125% 0px'});
+observer.observe(speakers);observer.observe(schedule);
+const playObserver=new IntersectionObserver(entries=>{
+ for(const e of entries)e.target.classList.toggle('playing',e.isIntersecting);
 },{rootMargin:'10% 0px'});
-for(const scene of document.querySelectorAll('#programme article'))observer.observe(scene);
+playObserver.observe(speakers);playObserver.observe(schedule);
+addEventListener('scroll',()=>{if(active)requestUpdate()},{passive:true});
+addEventListener('resize',requestUpdate);
+addEventListener('pageshow',requestUpdate);
+new MutationObserver(requestUpdate).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+render();
 })();

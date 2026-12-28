@@ -158,20 +158,24 @@
  </aside>
  <div id="programme">
   <article id="speakers" aria-labelledby="lineup" tabindex="-1">
+   <div class="cinema">
    <div class="kowloon" aria-hidden="true"><div class="drizzle"></div><div class="mist"></div></div>
+   <div class="fold" aria-hidden="true"></div>
+   <div class="titles">
    <button id="ambience" aria-label="Street sounds" aria-pressed="false" title="Turn on street sounds">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="quiet" d="M16 10l5 5m0-5-5 5"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
    </button>
    <h2 id="lineup">Speakers</h2>
    <div class="salon" role="region" aria-roledescription="carousel" aria-label="Speaker profiles">
-    <div class="reel" tabindex="0" aria-label="Scroll or use arrow keys to browse speakers"></div>
+    <div class="reel"></div>
     <div class="switch">
-     <button aria-label="Previous speaker">↑</button>
-     <span aria-hidden="true"></span>
-     <button aria-label="Next speaker">↓</button>
+     <button aria-label="Previous speaker">←</button>
+     <label><span class="counter"></span><select class="roster" aria-label="All speakers"></select></label>
+     <button aria-label="Next speaker">→</button>
     </div>
+    <span class="announce" aria-live="polite"></span>
    </div>
-   <div class="roster" role="group" aria-label="All speakers"></div>
+   </div>
    <div class="roadside" aria-hidden="true">
     <div class="cab">
     <svg viewBox="0 0 260 100" fill="#12172c">
@@ -194,8 +198,11 @@
      <use href="#tyre" x="54" y="76"/><use href="#tyre" x="203" y="76"/>
     </svg></div>
    </div>
+   <div class="beam" aria-hidden="true"></div>
+   </div>
   </article>
   <article id="schedule" aria-labelledby="playbill" tabindex="-1">
+   <div class="theatre">
    <div class="stage" aria-hidden="true"></div>
    <div class="bill">
     <div class="place">Indonesia &nbsp; / &nbsp; Sample programme</div>
@@ -203,6 +210,7 @@
     <div class="days" role="group" aria-label="Conference day"><button aria-pressed="true">Day 1</button><button aria-pressed="false">Day 2</button></div>
     <div class="times">Singapore time (UTC+8)</div>
     <div class="sessions"></div>
+   </div>
    </div>
   </article>
   <noscript>Speaker and session details will be announced here.</noscript>

@@ -262,11 +262,25 @@
     if(failed)return;
     const staticMode=paused||(!requestedMotion&&(reduced.matches||navigator.connection?.saveData||navigator.deviceMemory<=2));
     const modeChange=staticMode!==still;
+    // The animated route has extra scroll space between chapters. Keep the
+    // same card or session in view when switching to ordinary document flow.
+    let anchor,offset;
+    if(modeChange&&measured){
+      const [street,stage]=zones;
+      if(stage.getBoundingClientRect().top<=H*.45){
+        anchor=stage;
+        offset=Math.min(0,stage.getBoundingClientRect().top);
+      }else if(street.getBoundingClientRect().top<=H*.45){
+        anchor=street;
+        offset=H<620?Math.min(0,street.getBoundingClientRect().top):0;
+      }
+    }
     still=staticMode;
     const root=document.documentElement;
     root.classList.toggle('pinned',!still);
     const w=root.clientWidth,h=window.innerHeight;
     if(!w||!h)return;
+    if(anchor)window.scrollBy({top:anchor.getBoundingClientRect().top-offset,behavior:'instant'});
     const sceneHeight=sections[0].getBoundingClientRect().height;
     const scale=Math.max(.65,Math.min(devicePixelRatio||1,w<650?1.35:1.65,Math.sqrt(1800000/(w*h))));
     const previousWidth=W,previousHeight=height;
