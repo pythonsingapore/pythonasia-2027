@@ -23,6 +23,8 @@
   <script defer src="press.js"></script>
   <link rel="stylesheet" href="sponsors.css">
   <script defer src="sponsors.js"></script>
+  <link rel="stylesheet" href="programme.css">
+  <script defer src="programme.js"></script>
 </head>
 <body>
  <a class="skip" href="#links">Skip to conference links</a>
@@ -42,6 +44,8 @@
        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 24L13.5 7L21.5 19M7.5 16L11.5 15L13 17L16 14L19 15M13 24L23 13L30 24ZM2 24H30M6 27H26"/><circle cx="23" cy="7.5" r="3"/></svg>
        <span>Sponsorship</span>
      </button>
+     <button type="button" data-scene="3" aria-label="Speakers"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 25V8Q6 5 16 5T26 8V25ZM6 15H26M16 5V15M10 20H12M20 20H22M12 2H20M10 25L7 30M22 25L25 30"/></svg><span>Speakers</span></button>
+     <button type="button" data-scene="4" aria-label="Schedule"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7H28V27H4ZM4 13H28M10 4V10M22 4V10M10 18H13M18 18H21M10 22H13"/></svg><span>Schedule</span></button>
      <i class="marker" aria-hidden="true"></i>
    </nav>
    <button type="button" id="motion" aria-label="Pause motion" title="Pause motion">
@@ -56,8 +60,8 @@
    <a href="#intro">Home</a>
    <a href="about/">About</a>
    <a href="#cfp">Call for Proposals</a>
-   <a href="speakers/">Speakers</a>
-   <a href="schedule/">Schedule</a>
+   <a href="#speakers">Speakers</a>
+   <a href="#schedule">Schedule</a>
    <a href="venue/">Venue &amp; Travel</a>
    <a href="#sponsors">Sponsorship</a>
    <a href="community/">Community</a>
@@ -72,8 +76,8 @@
     <div class="plate bloom" role="group" aria-label="Conference navigation">
       <button data-petal="0" data-go="1"><span>Call for<br>Proposals</span></button>
       <button data-petal="4" data-go="2"><span>Sponsorship</span></button>
-      <button data-petal="2" data-page="speakers/"><span>Speakers</span></button>
-      <button data-petal="1" data-page="schedule/"><span>Schedule</span></button>
+      <button data-petal="2" data-go="3"><span>Speakers</span></button>
+      <button data-petal="1" data-go="4"><span>Schedule</span></button>
       <button data-petal="3" aria-haspopup="dialog"><span>Contact<br>Information</span></button>
     </div>
     <footer class="conduct-link">
@@ -151,14 +155,39 @@
      </article>
    </div>
  </aside>
+ <div id="programme">
+  <article id="speakers" aria-labelledby="passengers" tabindex="-1">
+   <div class="street" aria-hidden="true"></div>
+   <div class="tram"><div class="coach" role="group" aria-label="Choose a speaker"></div></div>
+   <div class="platform">
+    <div class="place">Hong Kong &nbsp; / &nbsp; Sample line-up</div>
+    <h2 id="passengers">Speakers</h2>
+    <p class="hint">Choose a passenger to meet the speaker.</p>
+    <div class="ticket" aria-live="polite"></div>
+    <div class="switch"><button aria-label="Previous speaker">←</button><span></span><button aria-label="Next speaker">→</button></div>
+   </div>
+   <a href="#schedule" class="downstage">Schedule ↓</a>
+  </article>
+  <article id="schedule" aria-labelledby="playbill" tabindex="-1">
+   <div class="stage" aria-hidden="true"></div>
+   <div class="bill">
+    <div class="place">Indonesia &nbsp; / &nbsp; Sample programme</div>
+    <h2 id="playbill">Schedule</h2>
+    <div class="days" role="group" aria-label="Conference day"><button aria-pressed="true">Day 1</button><button aria-pressed="false">Day 2</button></div>
+    <div class="times">Singapore time (UTC+8)</div>
+    <div class="sessions"></div>
+   </div>
+  </article>
+  <noscript>Speaker and session details will be announced here.</noscript>
+ </div>
  <footer id="links" tabindex="-1">
    <div class="end-title">Python Asia 2027</div>
    <nav aria-label="Conference links">
      <a href="#intro">Home</a>
      <a href="about/">About</a>
      <a href="#cfp">Call for Proposals</a>
-     <a href="speakers/">Speakers</a>
-     <a href="schedule/">Schedule</a>
+     <a href="#speakers">Speakers</a>
+     <a href="#schedule">Schedule</a>
      <a href="venue/">Venue &amp; Travel</a>
      <a href="#sponsors">Sponsorship</a>
      <a href="community/">Community</a>

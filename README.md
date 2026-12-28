@@ -17,8 +17,9 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 
 - Edit the conference text, organiser links and sponsorship details in `site/index.html`. Keep tier labels and prices consistent with `site/sponsors.js`.
 - Edit Behind the Design in `site/design/` and the Code of Conduct in `site/conduct/`.
-- Use relative links for GitHub Pages. The former /coc URL redirects to /conduct/. Speakers and Schedule have their own pages.
-- Edit the regional pages in site/{about,speakers,schedule,community,venue}/index.html. Run `python3 art/scenes.py` to regenerate their SVG illustrations.
+- Use relative links for GitHub Pages. The former /coc URL redirects to /conduct/. The old Speakers and Schedule URLs now point to #speakers and #schedule on the home page.
+- Edit the regional pages in site/{about,community,venue}/index.html. Run `python3 art/scenes.py` to regenerate their SVG illustrations.
+- The fictional preview in `site/programme.js` uses six talks in two groups of three. Each entry supplies a tram window, speaker ticket and programme row. Replace the mock data and both sample labels in `site/index.html` when the programme is confirmed.
 - Test keyboard navigation, narrow screens and the pause button. Pausing switches to normal document flow. The site respects reduced motion.
 - Illustration and lettering generators live in `art/`. Generated assets are checked in so ordinary site changes need no asset build.
 ## Visual references

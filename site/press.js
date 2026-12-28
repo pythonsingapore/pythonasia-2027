@@ -457,7 +457,6 @@
     button.style.zIndex=i;
     button.onclick=()=>{
       if(button.disabled)return;
-      if(button.dataset.page){location.assign(button.dataset.page);return}
       if(button.dataset.go)go(Number(button.dataset.go));
       else details.showModal();
     };
@@ -1138,7 +1137,7 @@
     locateMarker(displayPhase);
   }
   function locateMarker(p){
-    const i=p<1?0:1;
+    const i=Math.min(Math.floor(p),stops.length-2);
     marker.style.left=mix(centres[i],centres[i+1],clamp(p-i))+'px';
   }
   new ResizeObserver(measureNav).observe(marker.parentElement);
@@ -1190,7 +1189,7 @@
         if(i===n)button.setAttribute('aria-current','step');
         else button.removeAttribute('aria-current');
       }
-      advance.hidden=n===2;
+      advance.hidden=n>=2;
       advance.title=n===0?'Call for Proposals':'Sponsor tiers';
       advance.setAttribute('aria-label','Continue to '+advance.title);
     }
@@ -1207,9 +1206,18 @@
   addEventListener('touchmove',()=>{if(!covered())prepareNext()},{passive:true});
   addEventListener('wheel',e=>{if(e.deltaY>0&&!covered())prepareNext()},{passive:true});
   stops.forEach((button,n)=>{
-    if(n)button.addEventListener('pointerenter',()=>loadRegion(n),{once:true});
+    if(n&&n<=2)button.addEventListener('pointerenter',()=>loadRegion(n),{once:true});
   });
+  const zones=[...document.querySelectorAll('#programme > article')];
   function go(n){
+    if(n>=3){
+      voyage=null;
+      if(!still)wash.advance(2,clock,true);
+      const target=zones[n-3];
+      target.focus({preventScroll:true});
+      target.scrollIntoView({behavior:still?'instant':'smooth'});
+      return;
+    }
     if(n>0)loadRegion(1);if(n===2)loadRegion(2);
     if(failed){sections[n].scrollIntoView();return}
     const distance=abs(n-displayPhase);
@@ -1240,6 +1248,8 @@
   // Fragment links are ordinary section anchors in the non-pinned layout.
   function jumpToFragment(){
     const i=sections.findIndex(section=>'#'+section.id===location.hash);
+    const zone=zones.find(el=>'#'+el.id===location.hash);
+    if(zone){voyage=null;zone.scrollIntoView();zone.focus({preventScroll:true});return}
     if(i<0||failed)return;
     voyage=null;
     displayPhase=i;
@@ -1292,6 +1302,24 @@
   function paint(ms,force){
     if(document.hidden||!layout.length)return;
     const y=window.scrollY;
+    // These two chapters follow the tier rolls in ordinary document flow.
+    // Stop painting Taiwan once the street fills the viewport.
+    let programmeVisible=false;
+    if(!voyage && y>height*2){
+      const top=zones[0].getBoundingClientRect().top;
+      programmeVisible=top<=H*.4;
+      if(programmeVisible)updateNavigation(zones[1].getBoundingClientRect().top<=H*.4?4:3);
+      else if(chapter>2)updateNavigation(2);
+      if(top<=0){
+        if(oldPhase!==-1||force||document.documentElement.classList.contains('on-paper')){
+          menu.inert=!still;
+          wash.advance(2,clock,true);
+          oldPhase=-1;
+        }
+        last=0;
+        return;
+      }
+    }
     const target=Math.min(2,Math.max(0,y/height));
     if((target>0&&target<1.805)||(still&&H>height))loadRegion(1);
     if(target>.65)loadRegion(2);
@@ -1331,7 +1359,7 @@
     }
     last=ms;oldPhase=p;pose=[];
     if(force||changed){
-      updateNavigation(p);
+      if(!programmeVisible)updateNavigation(p);
       menu.inert=!still&&p>.115;
       menu.style.opacity=still?1:1-smooth(.035,.115,p);
     }

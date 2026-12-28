@@ -99,7 +99,7 @@ button:disabled { cursor:default; opacity:1 }
 @supports (height:100dvh) { .pinned main { height:calc(var(--vh) * 2 + 100dvh) } }
 .pinned section { position:fixed; inset:0 0 auto; pointer-events:none }
 .pinned section.reading :is(h1,h2,.plate) { pointer-events:auto }
-.pinned :is(h1,h2) { opacity:var(--exposure,0); translate:0 var(--shift,0); will-change:opacity,translate }
+.pinned main :is(h1,h2) { opacity:var(--exposure,0); translate:0 var(--shift,0); will-change:opacity,translate }
 .pinned section:not(.reading) button.plate { outline:none }
 .pinned main.pluck { cursor:pointer }
 .pinned .reading button.plate:focus-visible { outline-offset:min(1.1vw,14px); border-radius:45% }
