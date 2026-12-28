@@ -32,3 +32,12 @@ footer p{max-width:44ch;margin:16px auto 10px;text-wrap:balance}
 footer .back{margin-top:24px;font-size:15px;color:#bdcde4}
 @media(max-width:440px){.contribute{flex-direction:column;align-items:center}}
 @media(max-width:740px){li{display:block}li img{margin-bottom:18px}header:after,header:before{inset:26% 0 42%}.label{font-size:12px}}
+header{padding-block:clamp(25px,4.4vw,62px);margin-bottom:0}
+header h1{font-size:clamp(32px,8.5vw,87px);margin:.22em 0 .12em}
+header:before,header:after{inset:7% 7% 14%;opacity:.65}
+main h2{margin-block:1.22em .68em}
+li{scroll-margin-top:22px}
+li a,.contribute a{line-height:1.3;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:#ffdd9e80}
+nav{font-size:clamp(14px,3vw,16px)}
+footer{padding-bottom:max(26px,env(safe-area-inset-bottom))}
+@media(max-width:480px){li{padding-block:28px}li img{margin-bottom:15px}header img{width:46px;height:46px}}

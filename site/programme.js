@@ -119,17 +119,18 @@ const previous=el('.switch button'),next=el('.switch button:last-child');
 const count=talks.length,number=i=>String(i+1).padStart(2,'0');
 const colours=['#983045','#146679','#683d76','#b73e29','#166555','#375391'];
 const motion=()=>document.documentElement.classList.contains('pinned');
+const movingStage=()=>motion()&&!document.documentElement.classList.contains('flow');
 reel.innerHTML=talks.map(([name,city,time,title,bio],i)=>`
  <div class="film" role="group" aria-roledescription="slide" aria-label="${i+1} of ${count}" style="--ink:${colours[i]}">
   <button class="poster" aria-label="${name}, ${title}. Show biography">
-   ${portrait(i)}<span class="origin">${city}</span><span class="serial">${number(i)}</span>
+   ${portrait(i)}<span class="origin">${city}</span><span class="serial">Preview</span>
    <span class="caption"><span class="byline">${name}</span><span class="talk">${title}</span>
-   <span class="stamp">Day ${1+Math.floor(i/3)} · ${time} SGT <span>Bio ↻</span></span></span>
+   <span class="stamp">Day ${1+Math.floor(i/3)} · ${time} SGT <span>View bio</span></span></span>
   </button>
   <div class="reverse" inert>
-   <button class="return" aria-label="Return to ${name}’s portrait">↶ Portrait</button>
+   <button class="return" aria-label="Return to ${name}’s portrait">Portrait</button>
    <span class="byline">${name}</span><p>${bio}</p>
-   <a href="#schedule" data-slot="${i}">View talk →</a>
+   <a href="#schedule" data-slot="${i}">View talk</a>
   </div>
  </div>`).join('');
 roster.innerHTML=talks.map(([name],i)=>`<option value="${i}">${number(i)} · ${name}</option>`).join('');
@@ -151,9 +152,11 @@ function show(i,flip=false,focus=false){
   card.style.setProperty('--scale',dist ? .84 : 1);
   card.style.zIndex=count-dist;
   card.style.opacity=dist<2?1:0;
-  card.style.filter=dist?'brightness(.68)':'none';
+  card.classList.toggle('current',dist===0);
+  card.classList.toggle('adjacent',dist===1);
   card.inert=dist>1;
   card.firstElementChild.tabIndex=dist?-1:0;
+  card.firstElementChild.setAttribute('aria-label',talks[n][0]+', '+talks[n][3]+(dist?'. Select speaker':'. Show biography'));
   turn(card,n===current&&flip,focus&&n===current);
  });
  previous.disabled=i===0;
@@ -198,28 +201,57 @@ reel.onpointermove=e=>{
  const dx=e.clientX-drag.x;
  if(!blockClick&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(e.clientY-drag.y)){
   blockClick=true;reel.setPointerCapture(e.pointerId);
+  reel.classList.add('dragging');
  }
- if(blockClick&&motion())reel.style.translate=Math.max(-90,Math.min(90,dx*.48))+'px';
+ if(blockClick&&motion()){
+  const edge=(current===0&&dx>0)||(current===count-1&&dx<0);
+  const amount=edge?22:118;
+  reel.style.translate=amount*Math.tanh(dx/(edge?100:142))+'px';
+ }
 };
-reel.onpointercancel=()=>{drag=null;reel.style.translate=''};
+function release(){
+ drag=null;
+ reel.classList.remove('dragging');
+ reel.style.translate='';
+}
+reel.onpointercancel=release;
+reel.onlostpointercapture=release;
 reel.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  const dx=e.clientX-drag.x;
  if(blockClick&&Math.abs(dx)>35)show(current-Math.sign(dx));
- drag=null;reel.style.translate='';
+ release();
 };
 reel.addEventListener('click',e=>{
  if(blockClick&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 function day(d,selected=-1){
+ sessions.setAttribute('aria-label','Day '+(d+1)+', Singapore time');
  days.forEach((btn,n)=>btn.setAttribute('aria-pressed',d===n));
  sessions.innerHTML=many(3,k=>{
   const i=d*3+k,[name,,time,title,,abstract]=talks[i];
   return `<details name="performance" ${selected===i?'open':''}><summary><time>${time}</time><span>${title}<small>${name}</small></span></summary>
-  <div class="synopsis"><p>${abstract}</p><a href="#speakers" data-person="${i}">Meet ${name} ↑</a></div></details>`;
+  <div class="synopsis"><p>${abstract}</p><a href="#speakers" data-person="${i}">Meet ${name}</a></div></details>`;
  });
 }
-days.forEach((btn,i)=>btn.onclick=()=>day(i));
+days.forEach((btn,i)=>btn.onclick=()=>{
+ if(btn.getAttribute('aria-pressed')==='true')return;
+ day(i);
+ if(motion())sessions.animate([{opacity:.5,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:230,easing:'ease-out'});
+});
+// Opening a later session can also close one above. Read the new geometry
+// on the next frame so the expanded text stays clear of the navigation.
+sessions.addEventListener('toggle',event=>{
+ const item=event.target;
+ if(!item.open||!item.contains(document.activeElement))return;
+ requestAnimationFrame(()=>{
+  const box=item.getBoundingClientRect();
+  const head=el('.instruments').getBoundingClientRect().bottom+20;
+  const top=box.top-head, bottom=box.bottom-innerHeight+16;
+  const distance=top<0?top:Math.min(top,Math.max(0,bottom));
+  if(Math.abs(distance)>1)scrollBy({top:distance,behavior:motion()?'smooth':'instant'});
+ });
+},true);
 reel.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
@@ -227,16 +259,20 @@ reel.addEventListener('click',e=>{
  e.preventDefault();
  if(location.hash!=='#schedule')history.pushState(null,'','#schedule');
  day(Math.floor(selected/3),selected);
- const schedule=el('#schedule');
- schedule.focus({preventScroll:true});
  const talk=sessions.querySelector('details[open]');
+ schedule.focus({preventScroll:true});
  // Read layout offsets, independent of the animated theatre transform.
  const overflow=Math.max(0,talk.getBoundingClientRect().bottom-el('.theatre').getBoundingClientRect().top-innerHeight+32);
  window.scrollTo({top:scrollY+schedule.getBoundingClientRect().top+overflow,behavior:motion()?'smooth':'instant'});
 });
 sessions.addEventListener('click',e=>{
  const link=e.target.closest('a');
- if(link)show(+link.dataset.person,true);
+ if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();
+ if(location.hash!=='#speakers')history.pushState(null,'','#speakers');
+ show(+link.dataset.person,true);
+ speakers.focus({preventScroll:true});
+ speakers.scrollIntoView({behavior:motion()?'smooth':'instant'});
 });
 show(current);day(0);
 function theatre(){
@@ -266,7 +302,7 @@ function theatre(){
 // navigation and the position of the programme rows remain predictable.
 const speakers=el('#speakers'),schedule=el('#schedule'),cinema=el('.cinema');
 const stage=el('.stage'),theatreSet=el('.theatre'),fold=el('.fold');
-const night=el('.kowloon'),titles=el('.titles'),beam=el('.beam'),taxi=el('.roadside');
+const night=el('.kowloon'),titles=el('.titles'),beam=el('.beam'),taxi=el('.roadside'),bill=el('.bill');
 const clamp=t=>Math.max(0,Math.min(1,t));
 function step(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 // A stepped trail across the sawah. Walkers and the printed ridge share this contour.
@@ -347,7 +383,8 @@ function lane(canvas,paint){
  const ctx=canvas.getContext('2d');
  const chapter=canvas.closest('article');
  let w=0,h=0,visible=false,frame=0,last=0,clock=0;
- const onStage=()=>visible&&!document.hidden&&chapter.classList.contains('playing');
+ const dialogs=[...document.querySelectorAll('dialog')];
+ const onStage=()=>visible&&!document.hidden&&chapter.classList.contains('playing')&&!dialogs.some(d=>d.open);
  function resize(){
   w=canvas.clientWidth;h=canvas.clientHeight;
   const d=Math.min(devicePixelRatio||1,1.5,1800/(w||1));
@@ -375,12 +412,13 @@ function lane(canvas,paint){
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()}).observe(canvas);
  document.addEventListener('visibilitychange',wake);
  const lifecycle=new MutationObserver(wake);
+ for(const dialog of dialogs)lifecycle.observe(dialog,{attributes:true,attributeFilter:['open']});
  for(const target of [chapter,document.documentElement])lifecycle.observe(target,{attributes:true,attributeFilter:['class']});
 }
 function pavement(c,w,h,t){
  // The band spans y=390..650 in the background print.
  const proj=h/260;
- const count=w<650?7:13;
+ const count=w<650?6:12;
  for(let side=0;side<2;side++){
   c.save();c.scale(side?-1:1,1);if(side)c.translate(-w,0);
   const col=side?'#ff6bb6':'#57f3ff';
@@ -403,7 +441,7 @@ function pavement(c,w,h,t){
   const pace=.51+.05*(i%4);
   const u=(t*pace*size/(w+size*2)+[.03,.07,.19,.22,.61,.68,.74,.83,.32,.352,.11,.13,.49,.55,.91,.947][i])%1;
   const x=(dir===1?u:1-u)*(w+size*2)-size;
-  const y=(151+(i%4)*6+Math.abs(x/w-.5)*14)*proj;
+  const y=(152+(i%4)*6+Math.abs(x/w-.5)*14)*proj;
   const umbrella=i%3!==1;
   c.save();c.globalAlpha=.22;c.translate(0,1.42*y);c.scale(1,-.42);
   window.procession.figure(c,x,y,size,dir,i,t*pace/.68+i*.17,0,umbrella);
@@ -446,9 +484,9 @@ function crumble(progress,w,h){
  }
  grit.setTransform(k,0,0,k,0,0);grit.clearRect(0,0,w,h);
  const z=step(.03,.84,progress);
- const crest=u=>.14*Math.sin(6*u+.4)+.052*Math.cos(17*u)+.019*Math.sin(53*u)+.011*Math.cos(113*u);
+ const crest=u=>.09*Math.sin(6*u+.4)+.033*Math.cos(17*u)+.006*Math.sin(53*u);
  const level=u=>h*(z*1.08-.025+crest(u)*Math.sin(z*Math.PI));
- const n=w<640?44:76;
+ const n=68;
  const points=['0 0','100% 0'];
  grit.beginPath();
  for(let i=n;i>=0;i--){
@@ -482,44 +520,54 @@ function crumble(progress,w,h){
  grit.fillStyle='#ffe8a3';grit.fillRect((w-length)/2,road,length,2);
  grit.globalAlpha=1;
 }
+// Use document flow on small screens. All controls stay on their own
+// backdrop, including when a gesture reverses or the address bar changes.
+let lastCinemaMode=null;
 function render(){
  queued=false;
  const h=innerHeight,r=speakers.getBoundingClientRect();
- const live=motion();
- const articleTop=r.bottom;
- document.documentElement.classList.toggle('over-bill',articleTop<-12);
- const incoming=live?clamp(1-r.top/h):1;
- const outgoing=live?clamp(1-r.bottom/h):0;
- const entry=step(.59,.95,incoming),exit=step(.10,.6,outgoing);
- titles.inert=entry<.24||exit>.68;
- const reveal=step(.22,.77,outgoing);
- if(r.bottom<h*1.3)prepareStage();
- const fixed=live&&h>=540;
- const travel=r.top>0?-r.top:Math.max(0,h-r.bottom);
- cinema.style.transform=!fixed&&live&&r.top<h&&r.bottom>0?'translateY('+travel+'px)':'';
- cinema.style.visibility=live&&(r.top>=h||r.bottom<=0)?'hidden':'';
- cinema.style.pointerEvents=entry>.68&&exit<.4?'':'none';
+ const live=movingStage();
+ if(r.top<2.25*h&&!speakers.classList.contains('prepared'))speakers.classList.add('prepared');
+ if(r.bottom<h*1.4)prepareStage();
+ document.documentElement.classList.toggle('over-bill',r.bottom<=0);
+ if(!live){
+  if(lastCinemaMode!==false){
+   for(const layer of [cinema,titles,taxi,beam,theatreSet,...stage.querySelectorAll('.shadow')])layer.removeAttribute('style');
+   bill.style.removeProperty('--arrival');
+   crumble(0,r.width,h);
+   titles.inert=false;theatreSet.inert=false;
+  }
+  lastCinemaMode=false;
+  return;
+ }
+ lastCinemaMode=true;
+ const incoming=clamp(1-r.top/h), outgoing=clamp(1-r.bottom/h);
+ const entry=step(.53,.93,incoming),exit=step(.08,.38,outgoing);
+ const reveal=step(.32,.81,outgoing);
+ const hide=r.top>=h||r.bottom<=0;
+ cinema.style.visibility=hide?'hidden':'';
+ const interactive=entry>.6&&exit<.46&&!hide;
+ titles.inert=!interactive;
+ cinema.style.pointerEvents=interactive?'':'none';
  crumble(incoming,r.width,h);
  titles.style.opacity=entry*(1-exit);
- titles.style.transform=r.width>800&&(entry<1||exit)?'translate('+((entry-1)*68+exit*75)+'vw,'+((1-entry)*24-exit*31)+'vh)':'';
- taxi.style.opacity=step(.55,.88,incoming)*(1-step(.32,.62,outgoing));
- taxi.style.transform='translateX('+((entry-1)*55+exit*100)+'vw)';
- // Follow the moving headlamp as its cone spreads into a theatre light.
- if(outgoing>0&&outgoing<.8){
-  const x=el('.cab').getBoundingClientRect().right;
-  beam.style.left=Math.min(innerWidth,x)*(1-reveal)+innerWidth*.5*reveal+'px';
-  beam.style.top=(.92-reveal*.42)*h+'px';
-  beam.style.transform='translate(-50%,-50%) scale('+(reveal+.14)+')';
- }
- beam.style.opacity=Math.sin(Math.PI*step(.05,.8,outgoing));
- const opening=live&&r.bottom>0;
- theatreSet.style.transform=opening&&r.bottom<h?'translateY('+-r.bottom+'px)':'';
- theatreSet.inert=opening&&reveal<.35;
+ titles.style.transform=entry<1||exit?'translate3d(0,'+((1-entry)*40-exit*38)+'px,0)':'';
+ taxi.style.opacity=step(.55,.88,incoming)*(1-step(.32,.58,outgoing));
+ taxi.style.transform='translate3d('+((entry-1)*22+exit*35)+'vw,0,0)';
+ // Anchor the light to the street, independent of the taxi's current frame.
+ // No layout reads between style writes and no overlapping sets of text.
+ const glow=step(.11,.51,outgoing);
+ beam.style.transform='translate3d(-50%,-50%,0) scale('+(glow+.1)+')';
+ beam.style.opacity=Math.sin(Math.PI*step(.11,.67,outgoing))*.76;
+ const opening=r.bottom>0;
+ const progress=step(.46,.78,outgoing);
+ theatreSet.style.transform=opening&&r.bottom<h?'translate3d(0,'+-r.bottom+'px,0)':'';
+ theatreSet.inert=opening&&progress<.7;
  theatreSet.style.visibility=opening&&reveal===0?'hidden':'';
  theatreSet.style.opacity=opening?reveal:1;
- theatreSet.style.clipPath=opening&&reveal<1?'circle('+(reveal*100)+'vmax at '+(72-22*reveal)+'% '+(90-40*reveal)+'vh)':'';
+ bill.style.setProperty('--arrival',opening?progress:1);
  stage.querySelectorAll('.shadow').forEach((obj,i)=>{
-  obj.style.translate=opening?((i?1:-1)*(1-step(.52,1,outgoing))*115)+'% 0':'';
+   obj.style.translate=opening?((i?1:-1)*(1-step(.36,.87,outgoing))*42)+'% 0':'';
  });
 }
 function requestUpdate(){
@@ -527,7 +575,10 @@ function requestUpdate(){
 }
 const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
-  if(target===speakers)active=isIntersecting;
+  if(target===speakers){
+   active=isIntersecting;
+   if(active)speakers.classList.add('prepared');
+  }
   else if(isIntersecting)prepareStage();
  }
  requestUpdate();

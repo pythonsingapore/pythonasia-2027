@@ -9,7 +9,11 @@ for(const name of readdirSync('site',{recursive:true})){
   if(!/\.(css|html)$/.test(name))continue;
   test('Relative links in '+name,()=>{
     const body=readFileSync(path,'utf8');
-    for(const [,url] of body.matchAll(/(?:href="|src="|url\(["']?)([^"')\s]+)/g)){
+    // CSS [href="..."] selectors describe links in the HTML document.
+    // Only url() references resolve relative to the stylesheet.
+    const urls=[...body.matchAll(/url\(\s*["']?([^"')\s]+)/g)];
+    if(name.endsWith('.html'))urls.push(...body.matchAll(/\s(?:href|src)=["']([^"']+)["']/g));
+    for(const [,url] of urls){
       if(/^(https?:|mailto:|data:)/.test(url))continue;
       assert(!url.startsWith('/'),url);
       const [file,id]=url.split('#');
@@ -71,4 +75,27 @@ test('Prospectus lists the same packages as the sponsorship scene',()=>{
   assert(offers.length>0);
   const columns=[...page.matchAll(/<th scope="col">([^<]+) <span>(S\$[\d,]+)<\/span>/g)];
   assert.deepEqual(columns.map(m=>m.slice(1)),offers.map(m=>m.slice(1)));
+});
+
+test('The orchid links to every scene after Home and opens the contact dialog',()=>{
+  const home=readFileSync('site/index.html','utf8');
+  const sections=[...home.matchAll(/<(?:section|article) [^>]*?id="(intro|cfp|sponsors|speakers|schedule)"/g)].map(m=>m[1]);
+  assert.deepEqual(sections,['intro','cfp','sponsors','speakers','schedule']);
+  const stops=[...home.matchAll(/data-scene="(\d+)"/g)].map(m=>Number(m[1]));
+  assert.deepEqual(stops,[0,1,2,3,4]);
+  const petals=[...home.matchAll(/<button [^>]*data-petal="(\d+)"([^>]*)>/g)];
+  assert.deepEqual(petals.map(m=>m[1]).sort(),['0','1','2','3','4']);
+  const targets=petals.map(m=>m[2].match(/data-go="(\d+)"/)?.[1]).filter(Boolean);
+  assert.deepEqual(targets.map(Number).sort(),stops.slice(1));
+  assert.equal(petals.filter(m=>m[2].includes('aria-haspopup="dialog"')).length,1);
+});
+
+test('Sponsorship and Schedule have standalone titles and the prospectus remains accessible',()=>{
+  const home=readFileSync('site/index.html','utf8');
+  assert.match(home,/<h2 id="sponsorship">Sponsorship<\/h2>/);
+  const menu=home.slice(home.indexOf('<dialog id="mobile-menu"'),home.indexOf('</dialog>'));
+  const packages=home.slice(home.indexOf('<aside id="packages"'),home.indexOf('<div id="programme"'));
+  for(const region of [menu,packages])assert.match(region,/href="prospectus\/"/);
+  assert.match(home,/<h2 id="playbill">Schedule<\/h2>/);
+  assert.doesNotMatch(home,/Indonesia\s*[·/]\s*Sample programme/i);
 });
