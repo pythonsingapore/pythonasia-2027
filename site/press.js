@@ -5,6 +5,7 @@
   const sections=[...document.querySelectorAll('main > section')];
   const touchScreen=matchMedia("(pointer:coarse)");
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const smallScreen=matchMedia('(max-width: 900px), (max-height: 539px), (pointer: coarse)');
   const wash=window.createInkWash();
   let trainTime=0, enginePosition, lastExposure=-1;
   const TAU=2*Math.PI, {sin,cos,pow,exp,abs}=Math;
@@ -257,11 +258,13 @@
 
   // Use the stable section size for layout. The mobile browser's collapsing
   // address bar only changes the extent of the paint surface.
-  let measured=0;
+  let measured=0,nativeTiers=false;
   function layoutPage(){
     if(failed)return;
     const staticMode=paused||(!requestedMotion&&(reduced.matches||navigator.connection?.saveData||navigator.deviceMemory<=2));
-    const modeChange=staticMode!==still;
+    const flow=smallScreen.matches&&!staticMode;
+    const modeChange=staticMode!==still||flow!==nativeTiers;
+    nativeTiers=flow;
     // The animated route has extra scroll space between chapters. Keep the
     // same card or session in view when switching to ordinary document flow.
     let anchor,offset;
@@ -278,6 +281,7 @@
     still=staticMode;
     const root=document.documentElement;
     root.classList.toggle('pinned',!still);
+    root.classList.toggle('flow',nativeTiers);
     const w=root.clientWidth,h=window.innerHeight;
     if(!w||!h)return;
     if(anchor)window.scrollBy({top:anchor.getBoundingClientRect().top-offset,behavior:'instant'});
@@ -285,7 +289,7 @@
     const scale=Math.max(.65,Math.min(devicePixelRatio||1,w<650?1.35:1.65,Math.sqrt(1800000/(w*h))));
     const previousWidth=W,previousHeight=height;
     const moved=measured&&(W!==w||height!==sceneHeight);
-    const needsLayout=!measured||modeChange||moved;
+    const needsLayout=!measured||modeChange||moved||(nativeTiers&&h!==H);
     if(!needsLayout&&h===H&&fullScale===scale)return;
     W=w;H=h;dpr=fullScale=scale;late=early=0;height=sceneHeight;
     canvas.width=Math.ceil(W*dpr);canvas.height=Math.ceil(H*dpr);
@@ -304,8 +308,18 @@
         window.scrollTo({top:height*window.scrollY/previousHeight,behavior:'instant'});
       displayPhase=Math.max(0,Math.min(2,window.scrollY/height));
       measured++;
-      compact=W<650||H<480||slowFrames>4;
-      sheets=[];hinge=null;pose=[];pulses=[];warmth.fill(0);
+      compact=nativeTiers||W<650||H<480||slowFrames>4;
+      for(const [i,glass] of glasses.entries()){
+        glass.canvas.hidden=true;
+        if(!nativeTiers)continue;
+        const side=layout[2].plates[i].w*1.4;
+        const pixels=Math.ceil(side*Math.min(1.6,devicePixelRatio||1));
+        if(glass.canvas.width!==pixels)glass.canvas.width=glass.canvas.height=pixels;
+        glass.canvas.style.width=glass.canvas.style.height=side+'px';
+        glass.setTransform(pixels/side,0,0,pixels/side,pixels/2,pixels/2);
+      }
+      if(moved||modeChange){sheets=[];hinge=null;pulses=[];warmth.fill(0)}
+      pose=[];
       leave();
       setMotionUI();
     }
@@ -317,7 +331,7 @@
   }
   // Prepare the paper glider only after a visitor starts the journey.
   function warmGlider(){
-    if(still||compact||sheets[1]||warming)return;
+    if(still||sheets[1]||warming)return;
     warming=true;
     const work=()=>{
       warming=false;
@@ -458,16 +472,31 @@
   for(const button of menu.children){
     const i=Number(button.dataset.petal),p=petals[i];
     targets[i]=button;
-    // Follow the mesh rim, leaving the central lip free to animate.
-    const points=[];
-    function add(k){ points.push((50+p.bloom[k]/10)+'% '+(50+p.bloom[k+1]/10)+'%') }
+    // Each button gets the actual bounds of its own mesh, including for
+    // assistive input that activates the centre of a control. Keep the
+    // shared pivot at the centre of the flower as the petals turn.
+    const rim=[];
+    function add(k){rim.push([p.bloom[k],p.bloom[k+1]])}
     for(let j=0;j<=V;j++)add(2*j);
     for(let u=1;u<=U;u++)add(u*stride+2*V);
     for(let j=V-1;j>=0;j--)add(U*stride+2*j);
-    button.style.clipPath='polygon('+points.join(',')+')';
+    const xs=rim.map(([x])=>x),ys=rim.map(([,y])=>y);
+    const left=Math.min(...xs),top=Math.min(...ys);
+    const w=Math.max(...xs)-left,h=Math.max(...ys)-top;
+    const xPct=x=>((x-left)*100/w).toFixed(4)+'%';
+    const yPct=y=>((y-top)*100/h).toFixed(4)+'%';
+    const local=([x,y])=>xPct(x)+' '+yPct(y);
+    // The original 1000 × 1000 print occupies a 1000 × 800 frame.
+    const set=(key,value)=>button.style.setProperty('--petal-'+key,value);
+    set('left',(50+left/10)+'%');
+    set('top',(50+top/8)+'%');
+    set('width',w/10+'%');
+    set('height',h/8+'%');
+    set('pivot',local([0,0]));
+    set('shape','polygon('+rim.map(local).join(',')+')');
     const [x,y]=anchors[i];
-    button.firstChild.style.left=(50+x/10)+'%';
-    button.firstChild.style.top=(50+y/10)+'%';
+    button.firstChild.style.left=xPct(x);
+    button.firstChild.style.top=yPct(y);
     button.style.zIndex=i;
     button.onclick=()=>{
       if(button.disabled)return;
@@ -475,7 +504,11 @@
       else details.showModal();
     };
   }
-  details.onclick=e=>{if(e.target===details&&!details.matches(':hover'))details.close()};
+  details.onclick=e=>{
+    if(e.target!==details)return;
+    const r=details.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)details.close();
+  };
   function alignTarget(g,i,m){
     const t=g.getTransform(),scale=1000/(m.w*dpr);
     const origin=layout[0].plates[0];
@@ -522,33 +555,33 @@
     glint(g,-12,-13,95,.81*d.kick+(1-arrival)*.48);
   }
   const wingMask=new Path2D('M452 -215L-465 -88L-226 65L-209 261L-159 213L-112 338Z');
-  function print(m,time){
+  function print(m,time,surface=ctx){
     const {id,d,w,fold}=m;
-    ctx.save();ctx.globalAlpha=m.alpha;orient(ctx,m);
+    surface.save();surface.globalAlpha=m.alpha;orient(surface,m);
     if(id>=2){
-      window.drawTea(ctx,id-2,d,time);
-      if(!still)glint(ctx,-147,-182,42+42*d.kick,.26+.22*sin(time*1.8+id)+.48*d.hover,reflected[id-2]);
-    }else if(fold===0)openFan(ctx,m,time);
+      window.drawTea(surface,id-2,d,time);
+      if(!still)glint(surface,-147,-182,42+42*d.kick,.26+.22*sin(time*1.8+id)+.48*d.hover,reflected[id-2]);
+    }else if(fold===0)openFan(surface,m,time);
     else if(fold===1){
-      place(ctx,impression(1,layout[1].plates[0].w)[0]);
+      place(surface,impression(1,layout[1].plates[0].w)[0]);
       if(!still){
         const q=d.age<1.1?clamp(d.age*1.34):(time*.235)%1;
-        ctx.save();ctx.clip(wingMask);ctx.translate(452,-215);
-        foil(ctx,[-738,273],q,.12+.41*d.kick+.17*d.hover);ctx.restore();
-        glint(ctx,mix(452,-166,q),mix(-215,118,q),42+18*d.kick,.51+.46*d.kick);
+        surface.save();surface.clip(wingMask);surface.translate(452,-215);
+        foil(surface,[-738,273],q,.12+.41*d.kick+.17*d.hover);surface.restore();
+        glint(surface,mix(452,-166,q),mix(-215,118,q),42+18*d.kick,.51+.46*d.kick);
       }
     }else{
-      place(ctx,folding(m));
+      place(surface,folding(m));
       const z=smooth(0,1,fold),s=sin(Math.PI*z),x=nose[0]*z,y=nose[1]*z;
       for(const i of [3,4,5]){
-        ctx.save();ctx.translate(x,y);ctx.rotate(s*twist[i]);ctx.translate(-x,-y);
+        surface.save();surface.translate(x,y);surface.rotate(s*twist[i]);surface.translate(-x,-y);
         const progress=d.age<1.3?clamp((d.age-delay[i])*.98):(.91+time*.27-delay[i])%1;
-        caustic(ctx,petals[i],progress,.28+d.kick*.63,w,true,'#ffecbd');
-        ctx.restore();
+        caustic(surface,petals[i],progress,.28+d.kick*.63,w,true,'#ffecbd');
+        surface.restore();
       }
-      glint(ctx,x,y,68+44*s,s*(.48+.19*sin(time*2.2))+.21*d.kick);
+      glint(surface,x,y,68+44*s,s*(.48+.19*sin(time*2.2))+.21*d.kick);
     }
-    ctx.restore();
+    surface.restore();
   }
 
   // Sample any point on the same strand that is sent to the pen.
@@ -993,7 +1026,7 @@
     const ty=Math.min(Math.max(0,y-r),Math.max(Math.min(0,y+r-H),dy*h));
     ctx.translate(tx,ty);
     placeRegion(2,1,time,clock);
-    if(!paused&&enginePosition)wash.draw(ctx,trainTime,enginePosition);
+    if(!nativeTiers&&!paused&&enginePosition)wash.draw(ctx,trainTime,enginePosition);
     ctx.restore();
 
     ctx.save();ctx.translate(x,y);
@@ -1023,22 +1056,62 @@
     window.drawEstate?.(ctx,{time,p,alpha:a,still,compact,pointer,kick,W,H,off,height,dpr:fullScale});
   }
 
-  // After the third stop, native page scroll lifts the cups and their
-  // HTML targets together. The landscape stays pinned behind the paper.
+  // On small screens the sponsor scene is sticky. Once the glider has
+  // opened, the cups ride inside the native buttons, even during a fling.
   const packages=document.querySelector('#packages');
-  let rise=0;
+  const glasses=controls[2].map(button=>{
+    const art=make(1,1);
+    art.hidden=true;
+    art.setAttribute('aria-hidden','true');
+    button.append(art);
+    return art.getContext('2d');
+  });
+  let rise=0,layerVisible=false;
   function liftTiers(y,phase,force){
-    const next=still?0:Math.max(0,y-2*height);
-    if(force||next!==rise){
-      rise=next;
-      sections[2].style.setProperty('--rise',-rise+'px');
-      sections[2].style.setProperty('--fade',smooth(0,height*.11,rise));
-      sections[2].style.setProperty('--open',smooth(0,90,rise));
+    const offset=Math.max(0,y-2*height);
+    const narrow=smallScreen.matches;
+    const visible=nativeTiers&&phase>=1.855&&offset<H;
+    if(force||visible!==layerVisible){
+      layerVisible=visible;
+      for(const glass of glasses)glass.canvas.hidden=!visible;
     }
-    const ready=still||phase>1.8||!next;
-    if(packages.style.visibility!==(ready?'':'hidden')){
-      packages.style.visibility=ready?'':'hidden';
-
+    if(force||offset!==rise){
+      rise=offset;
+      const view=sections[2];
+      const fade=smooth(0,narrow?Math.min(40,height*.062):height*.11,rise);
+      if(!nativeTiers)view.style.setProperty('--rise',-rise+'px');
+      view.style.setProperty('--fade',fade);
+      view.style.setProperty('--open',smooth(0,90,rise));
+      view.classList.toggle('past-heading',fade===1);
+      document.documentElement.classList.toggle('browsing-tiers',rise>48);
+    }
+  }
+  function drawGlasses(time,ms){
+    if(!layerVisible)return;
+    for(const [i,p] of layout[2].plates.entries()){
+      const surface=glasses[i],y=p.y-rise;
+      if(y+p.w<0)continue;
+      const m=mark(i+2,{...p,y},0,1,time,ms);
+      const fade=smooth(55,112,y-p.w*.38);
+      const local={...m,x:m.x-p.x,y:m.y-y,alpha:fade};
+      pose.push(m);
+      surface.clearRect(-p.w,-p.w,p.w*2,p.w*2);
+      if(fade===0)continue;
+      shine(surface,local,fade,i);
+      sparkles(surface,local);
+      print(local,time,surface);
+    }
+  }
+  // A shake scatters glints around each glass.
+  function sparkles(surface,m){
+    if(m.d.age>1.55)return;
+    const tone=reflected[m.id-2];
+    for(let i=0;i<17;i++){
+      const q=clamp((m.d.age-(i%5)*.054)/1.29);
+      const theta=i*2.39996+q*.22;
+      const radius=m.w*(.14+(.21+.125*sin(i*13)**2)*(1-(1-q)**3));
+      star(surface,m.x+cos(theta)*radius,m.y+sin(theta)*radius*.83-m.w*.16*q*q,
+        Math.min(5,m.w*.018)*(.4+.6*cos(i)**2),sin(Math.PI*q),tone);
     }
   }
   function resting(n,off,time,ms){
@@ -1054,19 +1127,7 @@
       else parts[1].gain=smooth(1.855,1.905,phase);
     }
     if(n!==1)for(const m of parts)shine(ctx,m,1,m.id-2);
-    // A shake scatters glints around each glass.
-    if(n===2&&!still)for(const m of parts){
-      if(m.d.age>1.55)continue;
-      const tone=reflected[m.id-2];
-      for(let i=0;i<17;i++){
-        const q=clamp((m.d.age-(i%5)*.054)/1.29);
-        const theta=i*2.39996+q*.22;
-        const radius=m.w*(.14+(.21+.125*sin(i*13)**2)*(1-(1-q)**3));
-        star(ctx,m.x+cos(theta)*radius,m.y+sin(theta)*radius*.83-m.w*.16*q*q,
-          Math.min(5,m.w*.018)*(.4+.6*cos(i)**2),sin(Math.PI*q),tone);
-      }
-    }
-
+    if(n===2&&!still)for(const m of parts)sparkles(ctx,m);
     if(n===1){
       if(!still&&!paused)pose.push(parts[0]);
       return;
@@ -1075,7 +1136,7 @@
   }
   function art(p,time,ms){
     if(p<=.115)return resting(0,0,time,ms);
-    if(p>=1.855)return resting(2,-rise,time,ms);
+    if(p>=1.855)return nativeTiers?drawGlasses(time,ms):resting(2,-rise,time,ms);
     const bloom=layout[0].plates[0],medals=layout[2].plates;
     const f=regionFrame(1),glider={...layout[1].plates[0],x:f.x+996*f.zoom,y:f.y+522*f.zoom};
     const t=smooth(.115,.895,p),u=smooth(1.095,1.855,p);
@@ -1145,14 +1206,15 @@
   let paused=false,requestedMotion=false,voyage=null,chapter=-1;
   const stops=[...document.querySelectorAll('[data-scene]')];
   const marker=document.querySelector('nav .marker');
-  let centres=[];
+  let centres=[],lastMarker='';
   function measureNav(){
     centres=stops.map(button=>button.offsetLeft+button.offsetWidth/2);
     locateMarker(displayPhase);
   }
   function locateMarker(p){
     const i=Math.min(Math.floor(p),stops.length-2);
-    marker.style.left=mix(centres[i],centres[i+1],clamp(p-i))+'px';
+    const value=mix(centres[i],centres[i+1],clamp(p-i)).toFixed(2)+'px';
+    if(value!==lastMarker){marker.style.transform='translateX('+value+')';lastMarker=value}
   }
   new ResizeObserver(measureNav).observe(marker.parentElement);
   const advance=document.querySelector('.scroll');
@@ -1162,6 +1224,11 @@
   const mobileMotion=document.querySelector('#menu-motion');
   const menuViewport=matchMedia('(max-width: 768px), (pointer: coarse) and (max-height: 525px)');
   openMenu.onclick=()=>{
+    for(const link of mobileMenu.querySelectorAll('a[href^="#"]')){
+      const page=chapter>=3?zones[chapter-3]:sections[chapter];
+      if(page&&link.hash==='#'+page.id)link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
     mobileMenu.showModal();
     mobileMenu.scrollTop=0;
     openMenu.setAttribute('aria-expanded','true');
@@ -1208,6 +1275,7 @@
       advance.setAttribute('aria-label','Continue to '+advance.title);
     }
     if(centres.length)locateMarker(p);
+    if(advance.hidden)return;
     advance.style.opacity=String(1-smooth(.08,.24,abs(n-p)));
     advance.style.pointerEvents=abs(n-p)>.23?'none':'auto';
     advance.tabIndex=abs(n-p)>.23?-1:0;
@@ -1224,15 +1292,21 @@
   });
   const zones=[...document.querySelectorAll('#programme > article')];
   function go(n){
+    const destination=n>=3?zones[n-3]:sections[n];
+    if(location.hash!=='#'+destination.id)history.pushState(null,'','#'+destination.id);
     if(n>=3){
       voyage=null;
       if(!still)wash.advance(2,clock,true);
       const target=zones[n-3];
       target.focus({preventScroll:true});
-      target.scrollIntoView({behavior:still?'instant':'smooth'});
+      const distance=Math.abs(target.getBoundingClientRect().top);
+      // Distant petal jumps needn't race through every intermediate chapter.
+      target.scrollIntoView({behavior:still||distance>H*1.65?'instant':'smooth'});
+      if(nativeTiers&&distance>H*1.65)target.animate([{opacity:.45},{opacity:1}],{duration:280,easing:'ease-out'});
       return;
     }
     if(n>0)loadRegion(1);if(n===2)loadRegion(2);
+    if(n===2&&(still||window.scrollY>height*2+10))wash.advance(2,clock,true);
     if(failed){sections[n].scrollIntoView();return}
     const distance=abs(n-displayPhase);
     if(paused||still||distance<.015||window.scrollY>height*2+10){
@@ -1240,7 +1314,7 @@
       window.scrollTo({top:n*height,behavior:'instant'});
       frame(performance.now(),true);
     }else{
-      voyage={from:displayPhase,to:n,began:performance.now(),duration:530+distance*1070};
+      voyage={from:displayPhase,to:n,began:performance.now(),duration:nativeTiers?460+distance*360:500+distance*720};
       start();
     }
   }
@@ -1265,6 +1339,7 @@
     const zone=zones.find(el=>'#'+el.id===location.hash);
     if(zone){voyage=null;zone.scrollIntoView();zone.focus({preventScroll:true});return}
     if(i<0||failed)return;
+    if(i===2)wash.advance(2,clock,true);
     voyage=null;
     displayPhase=i;
     window.scrollTo({top:i*height,behavior:'instant'});
@@ -1324,9 +1399,20 @@
       programmeVisible=top<=H*.4;
       if(programmeVisible)updateNavigation(zones[1].getBoundingClientRect().top<=H*.4?4:3);
       else if(chapter>2)updateNavigation(2);
-      if(top<=0){
-        if(oldPhase!==-1||force||document.documentElement.classList.contains('on-paper')){
+      // Scroll offsets are quantised to pixels, but CSS chapter boundaries
+      // can be fractional. A deep link should never leave the ink overlay on.
+      if(top<1){
+        if(oldPhase!==-1||force||(!still&&!menu.inert)||document.documentElement.classList.contains('on-paper')){
           menu.inert=!still;
+          if(!still){
+            // Long jumps can skip the frames that hide the opening links.
+            menu.style.opacity=0;
+            for(const view of sections){
+              view.classList.remove('reading');
+              view.style.setProperty('--exposure',0);
+            }
+          }
+          liftTiers(y,2,true);
           wash.advance(2,clock,true);
           oldPhase=-1;
         }
@@ -1342,13 +1428,13 @@
 
     if(!force&&!still&&!paused&&last&&!ambient)pace(dt);
     const begin=performance.now();
-    if(!still&&!paused)clock+=dt;
+    if(!still&&!paused)clock+=Math.min(dt,80);
     if(voyage){
       const q=clamp((ms-voyage.began)/voyage.duration);
       displayPhase=mix(voyage.from,voyage.to,smooth(0,1,q));
       window.scrollTo({top:height*displayPhase,behavior:'instant'});
       if(q===1)voyage=null;
-    }else if(still||paused||W<=800||touchScreen.matches||y>=height*2+1||abs(target-displayPhase)<.00075)displayPhase=target;
+    }else if(still||paused||nativeTiers||y>=height*2+1||abs(target-displayPhase)<.00075)displayPhase=target;
     else{
       // A bounded camera lag keeps a wheel notch or hard fling reversible.
       const delta=target-displayPhase,step=Math.min(dt,50);
@@ -1357,18 +1443,18 @@
     }
     const p=displayPhase,changed=oldPhase!==p;
     liftTiers(voyage?0:y,p,force);
-    const arrival=wash.advance(p,clock,still||paused);
+    const arrival=wash.advance(p,clock,still||paused||rise>40);
     trainTime=arrival.elapsed;
     const time=still?0:clock*.001;
     const ease=1-exp(-dt*.011);
     if(!paused){
       pointer.x=still?0:mix(pointer.x,pointer.targetX,ease);
       pointer.y=still?0:mix(pointer.y,pointer.targetY,ease);
-    const light=Math.round(50-32*pointer.x+8*sin(time*.65));
-    if(p<.32&&light!==lightPosition){
-      masthead.style.setProperty("--light",light+"%");
-      lightPosition=light;
-    }
+      const light=Math.round(50-32*pointer.x+8*sin(time*.65));
+      if(p<.32&&light!==lightPosition){
+        masthead.style.setProperty("--light",light+"%");
+        lightPosition=light;
+      }
       for(let i=0;i<5;i++)warmth[i]=still?0:mix(warmth[i],pointer.inside&&hover===i?1:0,ease);
     }
     last=ms;oldPhase=p;pose=[];
@@ -1396,7 +1482,7 @@
       lastExposure=arrival.exposure;
       for(let n=0;n<3;n++){
         const out=abs(p-n),view=sections[n];
-        const opacity=(1-smooth(.125,n===1?.345:.32,out))*(n===2?arrival.exposure:1);
+        const opacity=(1-smooth(.125,n===1?.345:.32,out))*(n===2&&!nativeTiers?arrival.exposure:1);
         view.classList.toggle('reading',opacity>.5);
         if(opacity<=.5&&controls[n].includes(document.activeElement))document.activeElement.blur();
         view.style.setProperty('--exposure',opacity);
@@ -1412,20 +1498,21 @@
     neighbourhood(p,time);
     if(p<1.3)window.procession.journey(ctx,W,H,time,p,regionFrame(1));
     art(p,time,clock);
-    if(!paused&&p>=1.805&&enginePosition)wash.draw(ctx,trainTime,enginePosition);
+    if(!nativeTiers&&!paused&&p>=1.805&&enginePosition)wash.draw(ctx,trainTime,enginePosition);
     if(changed&&pointer.inside&&!paused)aim((pointer.targetX+1)*W*.5,(pointer.targetY+1)*H*.5);
     if(!compact&&changed&&!force&&performance.now()-begin>20&&++slowFrames>4)compact=true;
   }
   // The slow ambient drift needs fewer paints than a swipe or a train arrival.
   // Keep elapsed time continuous and never count intentionally skipped frames as lag.
-  let ambient=false,activeUntil=0;
+  let ambient=false,activeUntil=0,lastScroll=-1;
   const covered=()=>mobileMenu.open||details.open;
   function tick(t){
     raf=0;
     if(covered()){last=0;return}
     const y=window.scrollY;
     const settled=!still&&!paused&&!voyage&&clock>2800&&t>activeUntil&&
-      (displayPhase===0||displayPhase===1)&&y===displayPhase*height;
+      y===lastScroll&&abs(displayPhase-Math.min(2,y/height))<.00075;
+    lastScroll=y;
     if(!settled||t-last>=32){
       frame(t);
       ambient=settled;
@@ -1478,6 +1565,7 @@
     else resize();
   });
   addEventListener('scroll',start,{passive:true});
+  smallScreen.addEventListener('change',resize);
   addEventListener('pointermove',e=>{
     if(e.target.closest('a')||still||paused||failed||!main.contains(e.target)){leave();return}
     if(e.pointerId===contact.id&&Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>12)contact.id=null;
@@ -1527,7 +1615,16 @@
     layoutPage();
     if(!failed){
       canvas.hidden=false;document.documentElement.classList.add('pressed');
-      jumpToFragment();start()
+      jumpToFragment();start();
+      // The label fonts can finish after the canvases have been placed.
+      document.fonts?.ready.then(()=>{
+        if(failed)return;
+        const plate=controls[2][0].getBoundingClientRect();
+        const scene=sections[2].getBoundingClientRect();
+        const origin=plate.y+plate.height/2-scene.y;
+        if(abs(layout[2].plates[0].y-origin)>.5){measured=0;layoutPage()}
+        measureNav();
+      });
     }
   }catch(error){fallback(error)}
 })();

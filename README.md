@@ -22,6 +22,8 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 - The preview in `site/programme.js` uses six fictional talks in two groups of three. Each entry supplies a cinema card, speaker list entry and programme row. Replace the mock content and sample labels when confirmed.
 - The walkers share a gait and palette in `site/community.js`. Chinatown and the shrine use the main canvas. In Hong Kong and Java, only the pedestrian strips animate on separate canvases. Edit the village path in `javaPath` to move the terrace and its walkers together.
 - Edit the Portland Street scene in `art/scenes.py`, the moving taxi in `site/index.html` and `site/programme.css`, and the opt-in Web Audio effects in `site/street.js`.
+- Check that each orchid petal opens its own destination and that the section marker follows the current view. On a phone, scroll down from Sponsorship and back to check the title fade. The prospectus is available from the menu and below the tier benefits.
+- Flip a speaker card and follow “View talk” to the expanded session. Check that the speaker link takes you back to the matching card. On phones, Speakers and Schedule follow normal document scrolling.
 - Test keyboard navigation, narrow screens and the pause button. Pausing switches to normal document flow. The site respects reduced motion.
 - Illustration and lettering generators live in `art/`. Generated assets are checked in so ordinary site changes need no asset build.
 ## Visual references

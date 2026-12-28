@@ -30,3 +30,12 @@ footer{font-size:14px;color:#b4c5d9;padding:18px 0 45px}
  .title span{font-size:14px}
 }
 @media print{body{background:white;font-size:11pt}header{height:auto;background:none}.title{position:static;text-shadow:none}h1{font-size:26pt}nav,footer>a,.title span{display:none}*{color:black!important}h2{break-after:avoid}}
+#report{border:0;border-left:2px solid #f4c57a;padding:1.2em clamp(18px,3vw,30px);background:linear-gradient(90deg,#1e3252,#0c1930)}
+#report h2{color:#ffdda3}
+#report a{overflow-wrap:anywhere;font-size:1em}
+footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+@media(max-width:800px){
+ .title{top:max(74px,calc(env(safe-area-inset-top) + 50px))}
+ h1{font-size:clamp(30px,10vw,54px);margin-top:.05em}
+ nav{font-size:clamp(13px,3.7vw,16px)}
+}

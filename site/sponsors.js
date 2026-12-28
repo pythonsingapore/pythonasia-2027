@@ -4,7 +4,7 @@
   const shelf=document.querySelector('#packages');
   const cups=[...document.querySelectorAll('.impressions .plate')];
   const tiers=[...shelf.querySelectorAll('article')];
-  const narrow=matchMedia('(max-width: 800px)');
+  const narrow=matchMedia('(max-width: 900px)');
   const email='contact@pugs.org.sg';
   let current=0;
   function select(i){
@@ -29,14 +29,21 @@
       const top=shelf.getBoundingClientRect().top+scrollY;
       const start=2*document.querySelector('.opening').offsetHeight;
       const collapse=!change&&scrollY>start+100;
-      const target=collapse?start:top+shelf.offsetHeight-innerHeight;
+      const header=document.querySelector('.instruments').getBoundingClientRect().bottom+15;
+      // A short landscape window may not fit a full package. Land with the
+      // heading visible and leave the rest reachable via native page scroll.
+      const target=collapse?start:Math.min(top-header,top+shelf.offsetHeight-innerHeight);
       window.scrollTo({top:target,behavior:reduced?'instant':'smooth'});
       if(!collapse&&!reduced&&(change||scrollY<=start+30)){
         const paper=tiers[i];
-        const timing={duration:470,easing:'cubic-bezier(.15,.65,.25,1)'};
-        paper.animate([{clipPath:'inset(calc(100% - 14px) -12px -20px)'},{clipPath:'inset(0 -12px -20px)'}],timing);
-        const roller=paper.querySelector('.roller');
-        roller.animate([{transform:'translateY('+(paper.offsetHeight-14)+'px)'},{transform:'translateY(0)'}],timing);
+        if(narrow.matches){
+          if(change)paper.animate([{opacity:.55,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+        }else{
+          const timing={duration:470,easing:'cubic-bezier(.15,.65,.25,1)'};
+          paper.animate([{clipPath:'inset(calc(100% - 14px) -12px -20px)'},{clipPath:'inset(0 -12px -20px)'}],timing);
+          const roller=paper.querySelector('.roller');
+          roller.animate([{transform:'translateY('+(paper.offsetHeight-14)+'px)'},{transform:'translateY(0)'}],timing);
+        }
       }
       if(!collapse&&e.detail===0)tiers[i].focus({preventScroll:true});
     });
