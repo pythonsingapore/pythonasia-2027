@@ -57,7 +57,7 @@ s+='<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBl
 s+='<pattern id="grate" width="10" height="4" patternUnits="userSpaceOnUse">'+rect(0,0,10,4,'#171432')+rect(0,1,10,1,'#463956')+'</pattern>'
 s+='<g id="ac">'+rect(0,0,32,19,'#0c0920')+rect(2,2,28,14,'#514069')+dot(11,9,6,'#161227')+path('M20 4h8m-8 3h8m-8 3h8m-8 3h8',l='#201632')+'</g>'
 s+='<g id="night-window">'+rect(0,0,50,45,'#070e26')+rect(2,2,46,40,'currentColor')+path('M16 0V45M33 0V45M0 14H50',l='#11102c',w=2)+rect(-1,44,52,3,'#5d4678')+'</g>'
-s+='<g id="pedestrian">'+dot(0,-31,4,'#110b21')+path('M-6-13L-5-26Q0-30 5-26L6-13L4-1H1L0-13L-3 0H-6Z','#100d27')+'</g></defs>'
+s+='</defs>'
 s+=rect(0,0,1000,500,'url(#alley)')
 for i in range(72):s+=use('star',rng.randrange(230,780),rng.randrange(300),rng.choice([.14,.25,.43]))
 s+=dot(372,100,78,'url(#a4)')+path('M382 79A23 23 0 1 0 394 110A25 25 0 0 1 382 79','#fff3ed')
@@ -97,7 +97,7 @@ for i in range(9):
  y=rng.randrange(-90,145)
  s+=path(f'M0 {y}Q{rng.randrange(300,650)} {y+240} 1000 {rng.randrange(-90,150)}',l='#0f0922',w=rng.choice([1,2,3]))
 # Compensate for portrait screens without downloading a second illustration.
-s+='<style>@media(max-aspect-ratio: 1/1){.billboard{transform-box:fill-box;transform-origin:center;transform:scale(1.24,.56)}.passer{transform-box:fill-box;transform-origin:center bottom;transform:scale(1.55,.78)}}</style>'
+s+='<style>@media(max-aspect-ratio: 1/1){.billboard{transform-box:fill-box;transform-origin:center;transform:scale(1.24,.56)}}</style>'
 def sign(x,y,label,en,size,color,trim,angle,vertical=False):
  w,h=(size+16,size*len(label)+26) if vertical else (size*len(label)+18,int(size*1.55)+12)
  base=rect(5,6,w,h,'#07091d',5)+rect(0,0,w,h,'#150c28',5)
@@ -123,19 +123,34 @@ for spec in [
 # Lamps, umbrellas and pools of reflected colour.
 for x,y,sc in [(178,306,1),(820,331,.88),(334,394,.53),(620,415,.39)]:
  s+=group(path('M0 200V13Q0 0 15 0H46',l='#0c1028',w=5)+dot(44,4,85,'url(#a3)')+rect(30,0,27,6,'#ffe7ac',3),x,y,sc)
-for i in range(26):
- x=rng.choice([rng.randrange(10,394),rng.randrange(619,990)])
- y=int(482+abs(505-x)*.14);k=round(.29+abs(500-x)/440,2)
- person=use('pedestrian',x,y,k)
- if i%4==1:person+=group(path('M-17-36Q-3-57 17-36Z','#211431',pink,.65),x,y,k)
- s+='<g class="passer">'+person+'</g>'
-for x,c in [(26,red),(109,ice),(185,amber),(288,pink),(375,ice),(464,amber),(570,pink),(674,ice),(818,red),(927,pink)]:
+# Glass shopfronts reflected in continuous wet stone. Keep pools of light
+# and paving in perspective all the way to the foot of the taxi lane.
+s+=path('M0 542L439 481H561L1000 542V650H0Z','#120e2b')
+for side,col in [(0,ice),(1,pink)]:
  a=''
- for i in range(58):
-  y=rng.randrange(0,106);xx=x+rng.randrange(-21,22)+int((x-500)*y*.001)
-  a+=f'M{xx} {493+y+int(abs(500-x)*.1)}h{rng.randrange(3,30)}'
- s+=group(path(a,l=c,w=1.6),op=.38)
-s+=path('M0 580H1000M0 585H1000',l='#f7a857',w=1.3)
+ for j,(x,y,k) in enumerate([(7,532,1.5),(138,510,1.1),(247,492,.85),(328,487,.52),(389,481,.34)]):
+  tint=[1,2,3,0,1][(j+side)%5]
+  a+=f'<ellipse cx="{x+20}" cy="{y+32}" rx="{65*k}" ry="{100*k}" fill="url(#a{tint})" opacity=".58"/>'
+  a+=group(path('M0 0L22-3L-14 112H-62Z','url(#a%d)'%tint),x+20,y,k,op=.75)
+ for x in range(-80,550,60):
+  a+=path(f'M{x} 590L{454+(x-500)*.09:.2f} 480',l='#8889c044',w=.9)
+ for y in (491,499,510,525,544,566):
+  a+=path(f'M0 {y}H500',l='#07062399',w=1.6)
+  a+=path(f'M0 {y+1}H500',l='#b891ff45',w=.8)
+ # Narrow continuous light strips inlaid into the steps.
+ for d in ['M-10 568L443 483','M-10 577L460 483']:
+  a+=group(path(d,l=col,w=10),op=.12)+group(path(d,l=col,w=4),op=.3)+path(d,l=col,w=1.4)
+ for x,y,k in [(65,549,1.1),(211,522,.79),(309,502,.53),(396,490,.27)]:
+  lamp=path('M0 0V-72Q0-85 14-85H36',l='#080b22',w=5)
+  lamp+=path('M2-4V-73Q2-83 15-83H31',l=col,w=.85)+rect(-5,-10,10,10,'#130c25',1)
+  lamp+=dot(28,-84,58,'url(#a3)')+path('M16-82L-25 0H75L36-82Z','#ffce8023')+rect(14,-87,25,6,'#ffbe6d',2)+rect(15,-85,23,3,'#fff9d1',1)
+  lamp+=f'<ellipse cx="24" cy="2" rx="63" ry="9" fill="url(#a3)"/>'
+  a+=group(lamp,x,y,k)
+ s+='<g transform="'+('translate(1000 0) scale(-1 1)' if side else 'translate(0 0)')+'">'+a+'</g>'
+s+=rect(0,580,1000,70,'#0c0c23')
+for x,k in [(120,1),(213,2),(678,1),(874,0)]:
+ s+=f'<ellipse cx="{x}" cy="589" rx="184" ry="62" fill="url(#a{k})" opacity=".56"/>'
+s+=path('M0 580H1000M0 586H1000',l='#ffc372',w=1.3)
 for x in range(-10,1000,100):s+=group(path(f'M{x} 629h55',l='#caa1cf',w=3),op=.42)
 finish('speakers')
 begin('about','#493563','#fc8861')

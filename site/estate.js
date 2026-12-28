@@ -103,12 +103,13 @@
   window.drawEstate=(g,{W,H,height,off,time,p,still,alpha,dpr})=>{
     if(!street.naturalWidth||alpha<=.001)return;
     const portrait=W<=height;
-    const h=portrait?Math.min(height*.226,W*.47):Math.min(height*.363,W*.29);
+    const foot=portrait?Math.min(79,height*.12):0;
+    const h=portrait?Math.min(height*.23-foot*.66,W*.47):Math.min(height*.363,W*.29);
     const scale=Math.min(dpr,2);
     if(!scene||scene.w!==W||scene.h!==h||scene.scale!==scale)scene=prepare(W,h,scale);
     const {panel,x,span}=scene;
     g.save();
-    g.translate(0,off+(still?height:Math.max(height,H))-h+Math.min(1,p*p*3)*h*.15);
+    g.translate(0,off+(still?height:Math.max(height,H))-foot-h+Math.min(1,p*p*3)*h*.15);
     g.globalAlpha=alpha;g.drawImage(panel,0,0,W,h);
     // Pools of lamplight on the wet street.
     for(const at of [.138,.322,.564,.673,.827]){
@@ -118,6 +119,12 @@
       const light=g.createRadialGradient(cx,h*.91,0,cx,h*.91,h*.085);
       light.addColorStop(0,'#ffb248');light.addColorStop(1,'#ffb24800');
       g.globalAlpha=alpha*a;g.fillStyle=light;g.fillRect(cx-h*.09,h*.82,h*.18,h*.18);
+    }
+    window.procession.street(g,W,h,time,alpha);
+    if(foot){
+      const pool=g.createLinearGradient(0,h*.95,0,h+foot);
+      pool.addColorStop(0,'#060f2c00');pool.addColorStop(.28,'#070e28');pool.addColorStop(1,'#061028');
+      g.globalAlpha=alpha;g.fillStyle=pool;g.fillRect(0,h*.95,W,foot+h*.06);
     }
     const size=h*.51;
     const u=still?.78:((time/(portrait?29:42)+.13)%1);

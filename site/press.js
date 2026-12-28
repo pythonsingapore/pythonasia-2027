@@ -272,7 +272,7 @@
         offset=Math.min(0,stage.getBoundingClientRect().top);
       }else if(street.getBoundingClientRect().top<=H*.45){
         anchor=street;
-        offset=H<620?Math.min(0,street.getBoundingClientRect().top):0;
+        offset=H<540?Math.min(0,street.getBoundingClientRect().top):0;
       }
     }
     still=staticMode;
@@ -1386,6 +1386,7 @@
         ctx.save();ctx.beginPath();ctx.rect(0,offset,W,height);ctx.clip();
         if(n===0){aureole(0,0,offset);neighbourhood(0,0,offset)}
         else placeRegion(n,1,0,clock,offset);
+        if(n<2)window.procession.journey(ctx,W,height,0,n,regionFrame(1,offset),offset);
         resting(n,offset,0,clock);
         ctx.restore();
       }
@@ -1409,6 +1410,7 @@
     sunrise(p,time);
     aureole(p,time);
     neighbourhood(p,time);
+    if(p<1.3)window.procession.journey(ctx,W,H,time,p,regionFrame(1));
     art(p,time,clock);
     if(!paused&&p>=1.805&&enginePosition)wash.draw(ctx,trainTime,enginePosition);
     if(changed&&pointer.inside&&!paused)aim((pointer.targetX+1)*W*.5,(pointer.targetY+1)*H*.5);

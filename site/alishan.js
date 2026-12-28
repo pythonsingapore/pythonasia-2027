@@ -72,8 +72,13 @@
         box(x+1,-31,9,1,'#fff0b4');
         if((i+variant)%3!==1){
           const a=x+3+(i+variant)%4;
-          disc(a,-24,2.1,'#663929');
-          box(a-2.7,-22.6,5.4,2.7,'#57352b');
+          const y=-25-(variant+i)%2;
+          const jacket=['#ae3730','#125057','#814336','#362638'][(variant+i)%4];
+          disc(a,y,2.35,'#aa6544');
+          disc(a-.46,y-.64,2.24,'#321d24');
+          if((i+variant)%2===0)disc(a-1.55,y-2,1.25,'#321d24');
+          shape(jacket,`M${a-3} -20Q${a-3} ${y+1} ${a} ${y+1}Q${a+2.9} ${y+1} ${a+2.9} -20Z`);
+          box(a-1.6,y+1.6,3,.85,'#ffc164');
         }
         shape('#fff8cb69',`M${x+1} -32h5l-5 9Z`);
         box(x,-18,11,.9,light);
@@ -180,7 +185,16 @@
         c.fillStyle='#dfa560';c.fillRect(-1+2*cos(angle),-7+2*sin(angle),33,1.9);
         glow(c,39,-36,25,23,'#ffb545',.74+.18*kick);
         glow(c,39,-36,7,7,'#fffbe6',1);
-      }else glow(c,0,-25,52,14,'#ffad43',.18+.025*sin(clock*.9+x*.013));
+      }else{
+        // A passenger raises a hand in the light of an open window.
+        const pane=[2,0,1,3][index], arm=-36+pane*12+7;
+        const angle=sin(clock*5.6+index)*.7;
+        c.strokeStyle='#46252a';c.lineWidth=1.28;c.lineCap='round';
+        c.beginPath();c.moveTo(arm-2,-21);c.lineTo(arm,-23);
+        c.lineTo(arm+.6+angle,-27);c.stroke();
+        c.fillStyle='#422124';c.beginPath();c.arc(arm+.6+angle,-27.3,1,0,2*PI);c.fill();
+        glow(c,0,-25,52,14,'#ffad43',.10+.025*sin(clock*.9+x*.013));
+      }
       c.restore();
     }
     c.restore();

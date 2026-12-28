@@ -474,3 +474,13 @@ html,body{overflow-x:clip}
  text-decoration:none;color:inherit;font:inherit;text-align:left}
 #mobile-menu #menu-motion{margin-top:7px;padding-top:5px;border-top:1px solid #ffdb9840;color:var(--gold);font-size:16px}
 #mobile-menu :focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-radius:4px}
+
+@media(max-aspect-ratio:1/1){
+ .pressed .opening:after{display:none}
+ .pressed .conduct-link{bottom:max(0px,env(safe-area-inset-bottom))}
+ .pressed .reading-links a{min-height:39px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:680px){
+ .pressed .opening .plate{top:56%;width:min(86vw,calc(var(--vh)*.418))}
+ .pressed .reading-links a{min-height:34px}
+}

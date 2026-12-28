@@ -20,6 +20,7 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 - Use relative links for GitHub Pages. The former /coc URL redirects to /conduct/. The old Speakers and Schedule URLs now point to #speakers and #schedule on the home page.
 - Edit the regional pages in site/{about,community,venue}/index.html. Run `python3 art/scenes.py` to regenerate their SVG illustrations.
 - The preview in `site/programme.js` uses six fictional talks in two groups of three. Each entry supplies a cinema card, speaker list entry and programme row. Replace the mock content and sample labels when confirmed.
+- The walkers share a gait and palette in `site/community.js`. Chinatown and the shrine use the main canvas. In Hong Kong and Java, only the pedestrian strips animate on separate canvases. Edit the village path in `javaPath` to move the terrace and its walkers together.
 - Edit the Portland Street scene in `art/scenes.py`, the moving taxi in `site/index.html` and `site/programme.css`, and the opt-in Web Audio effects in `site/street.js`.
 - Test keyboard navigation, narrow screens and the pause button. Pausing switches to normal document flow. The site respects reduced motion.
 - Illustration and lettering generators live in `art/`. Generated assets are checked in so ordinary site changes need no asset build.
