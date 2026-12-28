@@ -158,5 +158,14 @@
  .impressions{--sign:56px;--foot:12px;padding-bottom:85px}
  .in-kind h3{font-size:15px}
  .in-kind::before,.in-kind::after{background-size:7px 100%,90px auto}
- #sponsorship small{display:none}
+ #sponsorship small{margin-top:0}
 }
+
+#sponsorship small a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:inherit;
+  text-underline-offset:.3em;
+}
+.pinned .impressions:not(.reading) #sponsorship a { visibility:hidden }

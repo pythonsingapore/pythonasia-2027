@@ -15,7 +15,7 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 
 ## Editing
 
-- Edit the conference text, organiser links and sponsorship details in `site/index.html`. Keep tier labels and prices consistent with `site/sponsors.js`.
+- Edit the conference text, organiser links and sponsorship details in `site/index.html`. Keep tier labels, prices and benefits consistent with `site/sponsors.js` and `site/prospectus/index.html`.
 - Edit Behind the Design in `site/design/` and the Code of Conduct in `site/conduct/`.
 - Use relative links for GitHub Pages. The former /coc URL redirects to /conduct/. The old Speakers and Schedule URLs now point to #speakers and #schedule on the home page.
 - Edit the regional pages in site/{about,community,venue}/index.html. Run `python3 art/scenes.py` to regenerate their SVG illustrations.
@@ -33,3 +33,5 @@ Open http://127.0.0.1:5173/ and refresh after edits. Run `npm test` to check Jav
 ## Editing Chinatown
 
 The opening artwork is procedural SVG. Edit the temple, shophouses, lanterns and road in `site/chinatown-worker.js` and run `node art/chinatown.mjs` from the project root. Commit the generated `site/chinatown.svg` as well. This uses only Node's built-in modules. The moving bus and street lighting live in `site/estate.js`. Preview with `python3 -m http.server 8000 --directory site`.
+
+The [PyCon SG 2026 prospectus](https://pycon.sg/assets/sponsorship-prospectus.pdf) inspired the layout but reports 2025 figures. For the 2026 recap use the [published programme](https://github.com/pythonsingapore/pyconsg-2026/blob/5b0673d1a7160edac2a4ad9c3420e66a08221d84/schedule.html) and [sponsor and partner listings](https://github.com/pythonsingapore/pyconsg-2026/blob/5b0673d1a7160edac2a4ad9c3420e66a08221d84/index.html#L1242-L1362). The artwork in site/prospectus/2026 comes from that revision’s assets directory. PNGs are scaled proportionally. Apify appears in both sponsor groups. The organiser estimated about 350 attendees in 2026. The 2027 forecast is separate. [SUTD’s contact page](https://www.sutd.edu.sg/contact-us/contact-sutd/) verifies the campus address only. Dates and venue are provisional.

@@ -63,3 +63,12 @@ test('The gallery transition reuses the live landscape',()=>{
   assert(page.indexOf('community.js')>=0&&page.indexOf('community.js')<page.indexOf('press.js'));
   assert(!readFileSync('site/programme.js','utf8').includes('taiwan-alishan.svg'));
 });
+
+test('Prospectus lists the same packages as the sponsorship scene',()=>{
+  const home=readFileSync('site/index.html','utf8');
+  const page=readFileSync('site/prospectus/index.html','utf8');
+  const offers=[...home.matchAll(/<h3 id="\w+-heading">(.+?) Tier <span>(S\$[\d,]+)<\/span>/g)];
+  assert(offers.length>0);
+  const columns=[...page.matchAll(/<th scope="col">([^<]+) <span>(S\$[\d,]+)<\/span>/g)];
+  assert.deepEqual(columns.map(m=>m.slice(1)),offers.map(m=>m.slice(1)));
+});
