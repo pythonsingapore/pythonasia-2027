@@ -457,6 +457,7 @@
     button.style.zIndex=i;
     button.onclick=()=>{
       if(button.disabled)return;
+      if(button.dataset.page){location.assign(button.dataset.page);return}
       if(button.dataset.go)go(Number(button.dataset.go));
       else details.showModal();
     };
