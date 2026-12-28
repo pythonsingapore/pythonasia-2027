@@ -1,4 +1,4 @@
-// Fictional preview. One entry supplies the tram, ticket and theatre programme.
+// Fictional preview. One entry supplies the directory, portrait and theatre programme.
 (()=>{
 const talks=[
  ['Mei Lau','Hong Kong','09:30','Can Python hear a city?','Mei builds tiny audio recorders and maps the sounds of her neighbourhood.','Turn a tram recording into a spectrogram with NumPy, then find the bell among the rumble of passing traffic.'],
@@ -9,7 +9,7 @@ const talks=[
  ['Niran Chai','Bangkok','14:00','Tests that tell a story','Niran helps first-time contributors get comfortable with open source.','Follow a bug from an issue report to a failing pytest example and a pull request that explains the fix.']
 ];
 const el=s=>document.querySelector(s), many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const coach=el('.coach'), ticket=el('.ticket'),sessions=el('.sessions');
+const sessions=el('.sessions');
 function portrait(i){
  const skin=['#ffbb8c','#bc6842','#db8655','#ffbd8f','#c4774a','#e69661'][i];
  const shirt=['#e35357','#15757b','#583778','#3272aa','#cc4557','#386a61'][i];
@@ -25,21 +25,74 @@ function portrait(i){
  </g><path stroke="${i===1?'#ffe4b3':'#9d3c35'}" stroke-width="2" fill="none" d="M43 67Q50 74 57 66"/>
  <circle cx="36" cy="55" r="2.6"/><circle cx="64" cy="55" r="2.6"/></svg>`;
 }
-coach.innerHTML=`<div class="destination">上環 &nbsp; Sheung Wan <b>27</b></div>
- ${many(6,i=>`${i===3?'<div class="rail">✦ &nbsp; PYTHON ASIA &nbsp; ✦</div>':''}<button aria-label="Meet ${talks[i][0]}">${portrait(i)}</button>`)}
- <div class="bumper"><span>2027</span></div>`;
-let current=0;
-const windows=[...coach.querySelectorAll('button')], days=[...el('.days').children];
-function show(i,expanded=false){
- current=(i+talks.length)%talks.length;
- const [name,city,time,title,bio]=talks[current];
- windows.forEach((w,n)=>w.setAttribute('aria-pressed',n===current));
- ticket.innerHTML=`<div class="stub">${portrait(current)}<span>HK · 0${current+1}</span></div>
- <div class="fare"><small>${city}</small><h3>${name}</h3>
- <div>${title}</div><details ${expanded?'open':''}><summary>Speaker bio</summary><p>${bio}</p></details>
- <a href="#schedule">Day ${1+Math.floor(current/3)} · ${time} &nbsp; View talk →</a></div>`;
- el('.switch span').textContent='0'+(current+1)+'  /  06';
+const reel=el('.reel'),roster=el('.roster'),days=[...el('.days').children];
+const count=talks.length, number=i=>String(i+1).padStart(2,'0');
+reel.innerHTML=talks.map(([name,city,time,title,bio],i)=>`
+ <div class="leaf" role="group" aria-roledescription="slide" aria-label="${i+1} of ${count}">
+  <div class="cameo" style="--dye:${['#db7469','#48a9a9','#a276bf','#6388c4','#e59758','#489f83'][i]}">${portrait(i)}</div>
+  <div class="profile"><h3>${name}</h3><span>${city}</span>
+  <p>${bio}</p><a href="#schedule" data-slot="${i}">${title} ↗</a>
+  <small>Day ${1+Math.floor(i/3)} · ${time} SGT · Sample talk</small></div>
+ </div>`).join('');
+roster.innerHTML=talks.map(([name],i)=>`<button><span>${number(i)}</span>${name}</button>`).join('');
+const slides=[...reel.children], options=[...roster.children];
+const previous=el('.switch button'),next=el('.switch button:last-child');
+let current=-1;
+function sync(){
+ const progress=reel.scrollTop/(reel.clientHeight||1);
+ const index=Math.max(0,Math.min(count-1,Math.round(progress)));
+ const still=document.documentElement.classList.contains('halted');
+ slides.forEach((slide,i)=>{
+  const offset=Math.max(-1,Math.min(1,i-progress));
+  slide.style.transform=still?'':`perspective(950px) rotateX(${-offset*48}deg) scale(${1-offset*offset*.13})`;
+  slide.style.opacity=1-Math.abs(offset)**2;
+ });
+ if(current===index)return;
+ current=index;
+ options.forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',i===index);
+  slides[i].inert=i!==index;
+ });
+ previous.disabled=index===0;
+ next.disabled=index===count-1;
+ el('.switch span').textContent=number(index)+' / '+number(count-1);
 }
+function show(i,instant=false){
+ const still=instant||document.documentElement.classList.contains('halted');
+ reel.scrollTo({top:i*reel.clientHeight,behavior:still?'instant':'smooth'});
+ if(still)sync();
+}
+options.forEach((button,i)=>button.onclick=()=>show(i));
+previous.onclick=()=>show(current-1);
+next.onclick=()=>show(current+1);
+reel.addEventListener('scroll',sync,{passive:true});
+new ResizeObserver(()=>show(Math.max(0,current),true)).observe(reel);
+reel.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const i=({ArrowUp:current-1,ArrowDown:current+1,Home:0,End:count-1})[e.key];
+ if(i>=0&&i<count){e.preventDefault();show(i)}
+};
+// A wheel gesture advances one portrait. Native touch snapping and edge
+// chaining remain available, and the rest of the page never captures input.
+let accumulated=0,lastWheel=0,advanced=false;
+el('.salon').addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.shiftKey||!e.cancelable||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+ const now=performance.now(),dir=Math.sign(e.deltaY);
+ if(now-lastWheel>155||dir*accumulated<0){accumulated=0;advanced=false}
+ lastWheel=now;
+ if(!advanced&&(current+dir<0||current+dir>=count)){
+  // A snapped scroller can consume the boundary wheel even at its limit.
+  e.preventDefault();
+  window.scrollBy({top:e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1),behavior:'instant'});
+  return;
+ }
+ e.preventDefault();
+ accumulated+=e.deltaY*(e.deltaMode?28:1);
+ if(!advanced&&Math.abs(accumulated)>=26){
+  advanced=true;
+  show(current+dir);
+ }
+},{passive:false});
 function day(d,selected=-1){
  days.forEach((btn,n)=>btn.setAttribute('aria-pressed',d===n));
  sessions.innerHTML=many(3,k=>{
@@ -48,11 +101,11 @@ function day(d,selected=-1){
   <div class="synopsis"><p>${abstract}</p><a href="#speakers" data-person="${i}">Meet ${name} ↑</a></div></details>`;
  });
 }
-windows.forEach((btn,i)=>btn.onclick=()=>show(i,true));
 days.forEach((btn,i)=>btn.onclick=()=>day(i));
-el('.switch button').onclick=()=>show(current-1);
-el('.switch button:last-child').onclick=()=>show(current+1);
-ticket.addEventListener('click',e=>{if(!e.target.closest('a')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+reel.addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const current=+link.dataset.slot;
  e.preventDefault();
  if(location.hash!=='#schedule')history.pushState(null,'','#schedule');
  day(Math.floor(current/3),current);
@@ -65,34 +118,7 @@ sessions.addEventListener('click',e=>{
  const link=e.target.closest('a');
  if(link)show(+link.dataset.person,true);
 });
-show(0);day(0);
-
-// Draw only when a scene is close enough to enter. All geometry is local.
-function city(){
- let seed=17;
- const random=()=>((seed=seed*16807%2147483647)/2147483647);
- const palette=['#fa6484','#58f4ed','#ffb965','#a38cff'];
- const buildings=many(24,i=>{
-  const x=i*72,y=100+random()*305-220*Math.abs(i-6)/17;
-  return `<g transform="translate(${x} ${y})"><rect width="78" height="720" fill="${i%2?'#2c2857':'#20264e'}"/>
-  <path d="M0 0H78M9 0V-33M18 0V-14" stroke="#757398"/>
-  ${palette.map((color,h)=>`<path fill="${color}" opacity=".55" d="${many(14,row=>random()<.38?'':`M${7+h*17} ${10+row*29}h10v16h-10Z`)}"/>`).join('')}</g>`;
- });
- const signs=[[38,180,'茶餐廳',0],[190,320,'電車',1],[752,209,'冰室',0],[865,75,'茶樓',2],[1460,110,'霓虹',1],[1550,340,'香港',0]];
- return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
- <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#100e35"/><stop offset=".68" stop-color="#ad5778"/><stop offset="1" stop-color="#121229"/></linearGradient>
- <linearGradient id="wet" x2="0" y2="1"><stop stop-color="#33325e"/><stop offset="1" stop-color="#090e25"/></linearGradient></defs>
- <rect width="1600" height="900" fill="url(#sky)"/><circle cx="605" cy="225" r="108" fill="#ffca91"/>
- ${buildings}<path d="M0 0L305 284V655L0 740ZM1600 0H1160L690 312V660L1600 790Z" fill="#101533"/>
- ${many(14,i=>`<path d="M0 ${i*53}L305 ${285+i*26}M690 ${314+i*25}L1600 ${i*57-120}" stroke="#484974" stroke-width="4"/>`)}
- <path d="M0 646H1600V900H0Z" fill="url(#wet)"/>
- ${many(280,i=>`<path d="M${random()*1600} ${650+random()*250}h${random()*83}" stroke="${palette[i%4]}" stroke-opacity="${random()*.42}" stroke-width="2"/>`)}
- <path d="M477 643L35 900M487 643L70 900M531 643L855 900M541 643L890 900" stroke="#eaa5a6" stroke-width="4"/>
- <path d="M0 40Q600 334 1600 28M0 102Q910 320 1600 0M170 0L500 490L995 0" stroke="#120e24" stroke-width="4" fill="none"/>
- ${signs.map(([x,y,words,c])=>`<g transform="translate(${x},${y})" style="color:${palette[c]}"><rect width="82" height="${words.length*78+16}" fill="#110e28" stroke="currentColor" stroke-width="3" rx="9"/>
- <g class="neon" fill="currentColor" font-size="60" text-anchor="middle" font-family="serif">${[...words].map((w,i)=>`<text x="41" y="${70+i*74}">${w}</text>`).join('')}</g></g>`).join('')}
- </svg><div class="rain"></div>`;
-}
+sync();day(0);
 function theatre(){
  const rosette=many(12,i=>`<path transform="rotate(${30*i})" d="M0 0Q-13-20 0-29Q13-20 0 0M0-10V-23" stroke="#ffc269" fill="#802d22"/>`);
  const puppet=`<path d="M170 325L145 850" stroke="#2e1320" stroke-width="7"/>
@@ -116,12 +142,66 @@ function theatre(){
  ${many(2,i=>`<svg class="shadow" viewBox="0 0 380 800" fill="#230e1a" stroke="#db8542" stroke-width="2" stroke-linejoin="round"><g class="figure">${puppet}</g></svg>`)}
  <div class="embers">${many(22,i=>`<i style="left:${i*37%100}%;animation-delay:-${i*1.7}s"></i>`)}</div>`;
 }
+// One path changes from a round pearl to the rim of the portrait, then
+// folds into a twelve-petal rosette. Its anchors follow the actual layout.
+const bridge=document.createElement('div');
+bridge.className='transition-jewel';
+bridge.setAttribute('aria-hidden','true');
+bridge.innerHTML='<svg viewBox="-105 -105 210 210"><path fill-rule="evenodd"/></svg>';
+el('#programme').append(bridge);
+const rim=bridge.querySelector('path'), stage=el('#schedule'), speakers=el('#speakers');
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ease=x=>x*x*(3-2*x);
+const mix=(a,b,t)=>a+(b-a)*t;
+let pending=false,visible=false;
+function transition(){
+ pending=false;
+ const rect=speakers.getBoundingClientRect(),h=innerHeight;
+ if(rect.top>1.6*h||rect.bottom<0||document.documentElement.classList.contains('halted')){
+  bridge.hidden=true;return;
+ }
+ const incoming=rect.top>0;
+ const t=incoming?ease(clamp(1-rect.top/(h+el('#packages').offsetHeight))):ease(clamp(1-rect.bottom/h));
+ const roll=el('.reel').getBoundingClientRect(),cameo=slides[0].firstElementChild;
+ const cx=roll.left+cameo.offsetLeft+cameo.offsetWidth/2,cy=roll.top+roll.height/2;
+ const cup=el('[data-tier="Silver"]').getBoundingClientRect(),flower=el('#playbill').getBoundingClientRect();
+ const sourceX=cup.left+cup.width/2,sourceY=cup.top+cup.height*.67;
+ const radius=cameo.offsetWidth*.54;
+ const arc=Math.sin(Math.PI*t);
+ const x=incoming?mix(sourceX,cx,t)-innerWidth*.22*arc:mix(cx,innerWidth*.5,t)+innerWidth*.21*arc;
+ const y=incoming?mix(sourceY,cy,t)-h*.12*arc:mix(cy,flower.top+flower.height*.5,t);
+ const r=incoming?mix(8,radius,t**4):mix(radius,24,t**.42);
+ const hole=incoming?95*t:95*(1-t);
+ const petals=incoming?0:42*t;
+ const opacity=incoming?clamp(t*12)*clamp((1-t)*6):clamp(t*9)*clamp((1-t)*8);
+ bridge.hidden=opacity===0;
+ if(bridge.hidden)return;
+ bridge.style.opacity=opacity;
+ bridge.style.transform='translate('+x+'px,'+y+'px) scale('+r/100+') rotate('+(t*120)+'deg)';
+ const loop=inner=>'M'+many(96,i=>{
+  const a=i*Math.PI/48;
+  const size=inner?hole:100-petals*(1-Math.cos(12*a))/2;
+  return (size*Math.cos(a)).toFixed(1)+','+(size*Math.sin(a)).toFixed(1)+' ';
+ })+'Z';
+ rim.setAttribute('d',loop(false)+loop(true));
+}
+function requestTransition(){
+ if(!pending&&visible){pending=true;requestAnimationFrame(transition)}
+}
+new IntersectionObserver(([entry])=>{
+ visible=entry.isIntersecting;
+ if(visible)requestTransition();else bridge.hidden=true;
+},{rootMargin:'75% 0px'}).observe(speakers);
+addEventListener('scroll',requestTransition,{passive:true});
+addEventListener('resize',requestTransition);
+new MutationObserver(requestTransition).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+
 const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
   target.classList.toggle('playing',isIntersecting);
   if(!isIntersecting)continue;
   const layer=target.firstElementChild;
-  if(!layer.hasChildNodes())layer.innerHTML=target.id==='speakers'?city():theatre();
+  if(target.id==='schedule'&&!layer.hasChildNodes())layer.innerHTML=theatre();
  }
 },{rootMargin:'10% 0px'});
 for(const scene of document.querySelectorAll('#programme article'))observer.observe(scene);

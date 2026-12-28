@@ -25,6 +25,7 @@
   <script defer src="sponsors.js"></script>
   <link rel="stylesheet" href="programme.css">
   <script defer src="programme.js"></script>
+  <script defer src="street.js"></script>
 </head>
 <body>
  <a class="skip" href="#links">Skip to conference links</a>
@@ -156,17 +157,43 @@
    </div>
  </aside>
  <div id="programme">
-  <article id="speakers" aria-labelledby="passengers" tabindex="-1">
-   <div class="street" aria-hidden="true"></div>
-   <div class="tram"><div class="coach" role="group" aria-label="Choose a speaker"></div></div>
-   <div class="platform">
-    <div class="place">Hong Kong &nbsp; / &nbsp; Sample line-up</div>
-    <h2 id="passengers">Speakers</h2>
-    <p class="hint">Choose a passenger to meet the speaker.</p>
-    <div class="ticket" aria-live="polite"></div>
-    <div class="switch"><button aria-label="Previous speaker">←</button><span></span><button aria-label="Next speaker">→</button></div>
+  <article id="speakers" aria-labelledby="lineup" tabindex="-1">
+   <div class="kowloon" aria-hidden="true"><div class="drizzle"></div><div class="mist"></div></div>
+   <button id="ambience" aria-label="Street sounds" aria-pressed="false" title="Turn on street sounds">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="quiet" d="M16 10l5 5m0-5-5 5"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+   </button>
+   <h2 id="lineup">Speakers</h2>
+   <div class="salon" role="region" aria-roledescription="carousel" aria-label="Speaker profiles">
+    <div class="reel" tabindex="0" aria-label="Scroll or use arrow keys to browse speakers"></div>
+    <div class="switch">
+     <button aria-label="Previous speaker">↑</button>
+     <span aria-hidden="true"></span>
+     <button aria-label="Next speaker">↓</button>
+    </div>
    </div>
-   <a href="#schedule" class="downstage">Schedule ↓</a>
+   <div class="roster" role="group" aria-label="All speakers"></div>
+   <div class="roadside" aria-hidden="true">
+    <div class="cab">
+    <svg viewBox="0 0 260 100" fill="#12172c">
+     <defs>
+      <linearGradient id="paint" x2="0" y2="1"><stop stop-color="#ff8a62"/><stop offset=".19" stop-color="#fa413d"/><stop offset=".8" stop-color="#af182c"/><stop offset="1" stop-color="#660e2d"/></linearGradient>
+      <linearGradient id="glassHK" x2=".5" y2="1"><stop stop-color="#6388aa"/><stop offset="1" stop-color="#10182e"/></linearGradient>
+      <g id="tyre"><circle r="19"/><circle r="12" fill="#8594ab" stroke="#ddd8ca" stroke-width="2"/><circle r="6" fill="#283045"/><circle r="3" fill="#e7d4bb"/></g>
+     </defs>
+     <ellipse cx="130" cy="91" rx="126" ry="5" opacity=".68"/>
+     <path d="M10 75V35L48 32L75 9Q121 4 157 10L196 37L244 42L255 53V77H10Z"/>
+     <path d="M45 35L74 9Q129 2 158 10L199 38Z" fill="#dddace"/>
+     <path d="M57 34L78 13L113 12V35ZM119 12L154 14L185 36H119Z" fill="url(#glassHK)"/>
+     <path d="M136 36L141 27Q135 16 145 16Q155 16 151 27L164 34H174V37Z"/>
+     <path d="M96 8L99 0H124L128 8Z" fill="#fff3bc"/><text x="112" y="7" font-size="7" font-family="sans-serif" font-weight="bold" text-anchor="middle">TAXI</text>
+     <path d="M9 34L195 37L244 42L255 53V77H225A22 22 0 0 0 181 77H76A22 22 0 0 0 32 77L8 74Z" fill="url(#paint)"/>
+     <path d="M61 36L67 54M114 36V73M183 37L179 74M9 51L253 54" fill="none" stroke="#591835"/>
+     <path d="M78 42h12M126 43h12M81 69H177M8 67H30M229 68H256" stroke="#efcab3" stroke-width="2"/>
+     <path d="M8 45H23V58H8Z" fill="#ff9c55"/><path d="M239 49H254V59H240Z" fill="#fffcdc"/>
+     <text x="149" y="64" fill="#ffe7c1" font-size="11" font-weight="bold" text-anchor="middle">的士</text>
+     <use href="#tyre" x="54" y="76"/><use href="#tyre" x="203" y="76"/>
+    </svg></div>
+   </div>
   </article>
   <article id="schedule" aria-labelledby="playbill" tabindex="-1">
    <div class="stage" aria-hidden="true"></div>

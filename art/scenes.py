@@ -46,20 +46,97 @@ def windows(n,w,h):
   a+=rect(x,0,w,h,ink,4)+rect(x+3,3,w-6,h-7,'url(#lamp)',3)+rect(x,h//3,w,3,ink)
   if i%3:a+=dot(x+w//2,h-23,8,ink)+rect(x+w//2-11,h-16,22,16,ink,6)
  return a
-begin('speakers','#453568','#e4667c')
-s+=dot(644,192,105,'#ffca94')
-city()
-for x,y,col in [(60,125,'#fc7b9d'),(190,50,'#58dfed'),(340,225,'#ffc16b'),(809,94,'#fa7997'),(928,3,'#ffbf66')]:
- s+=rect(x,y,124,487,'#18233c')+rect(x+7,y+4,112,451,'url(#wins)')
- for j in range(y+30,466,40):s+=rect(x,j,124,12,ink)
- s+=rect(x-36,y+53,68,194,ink,5)+path(f'M{x-29} {y+60}h54v180h-54Z','none',col,3)
- for j in range(3):s+=group(path('M-16 15L-3 0L-16-15M1 15L14 0L1-15','none',col,4),x-2,y+92+j*55,1,90)
-road()
-for x in [382,400,877,895]:s+=path(f'M637 422L{x} 640','none','#aaa0b4',3)
-s+=path('M0 119Q466 205 1000 53M0 92Q444 182 1000 32M522 138L637 253','none',ink,4)
-tram=rect(28,292,45,51,ink,12)+rect(199,292,45,51,ink,12)+rect(0,0,272,316,'#11616a',20)+rect(3,5,266,116,'#f3cb9c',17)+group(windows(5,45,87),12,25)+rect(0,120,272,6,gold)+group(windows(5,45,78),12,161)+rect(0,246,272,4,gold)+rect(0,300,272,13,'#0b2332',6)+rect(89,128,94,27,ink,5)+'<text x="136" y="149" fill="#ffdc95" font-family="monospace" font-size="22" text-anchor="middle">2027</text>'
-for x in [41,231]:tram+=dot(x,275,12,ink)+dot(x,275,10,'#fff9bf')+dot(x,275,66,'url(#halo)')
-s+=group(tram,504,197,1.06,-2)
+# Looking down the street towards a rainy junction. Keep the centre in shade.
+begin('speakers','#34227d','#ea4978')
+s=s.replace('width="1000"','preserveAspectRatio="none" width="1000"')
+pink,ice,red,amber='#ff4faa','#53f9ff','#ff454e','#ffaf59'
+s+='<defs>'+grad('alley','#080b2b','#362279','#ae3ea1','#517ae8')+grad('road','#505a9a','#21173f','#0e1026')
+for i,c in enumerate([pink,ice,red,amber,'#8882ff']):
+ s+=f'<radialGradient id="a{i}"><stop stop-color="{c}" stop-opacity=".72"/><stop offset=".5" stop-color="{c}" stop-opacity=".21"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
+s+='<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>'
+s+='<pattern id="grate" width="10" height="4" patternUnits="userSpaceOnUse">'+rect(0,0,10,4,'#171432')+rect(0,1,10,1,'#463956')+'</pattern>'
+s+='<g id="ac">'+rect(0,0,32,19,'#0c0920')+rect(2,2,28,14,'#514069')+dot(11,9,6,'#161227')+path('M20 4h8m-8 3h8m-8 3h8m-8 3h8',l='#201632')+'</g>'
+s+='<g id="night-window">'+rect(0,0,50,45,'#070e26')+rect(2,2,46,40,'currentColor')+path('M16 0V45M33 0V45M0 14H50',l='#11102c',w=2)+rect(-1,44,52,3,'#5d4678')+'</g>'
+s+='<g id="pedestrian">'+dot(0,-31,4,'#110b21')+path('M-6-13L-5-26Q0-30 5-26L6-13L4-1H1L0-13L-3 0H-6Z','#100d27')+'</g></defs>'
+s+=rect(0,0,1000,500,'url(#alley)')
+for i in range(72):s+=use('star',rng.randrange(230,780),rng.randrange(300),rng.choice([.14,.25,.43]))
+s+=dot(372,100,78,'url(#a4)')+path('M382 79A23 23 0 1 0 394 110A25 25 0 0 1 382 79','#fff3ed')
+for x in range(258,760,32):
+ y=rng.randrange(163,325)
+ s+=rect(x,y,36,480-y,'#292659')+path(f'M{x} {y}h19v-8h9v8h6',l='#94669e')
+ for c in [ice,pink,amber]:
+  s+=group(path(''.join(f'M{x+rng.randrange(5)*6} {rng.randrange(y,465)}h3' for _ in range(17)),l=c,w=2),op=.4)
+s+=rect(0,470,1000,180,'url(#road)')
+# Towers, split AC units and street shops in diminishing scale.
+for side in [0,1]:
+ a=''
+ for j,x in enumerate([407,366,310,240,143,0]):
+  width=[34,42,57,71,98,144][j]
+  foot=482+int(65*(1-x/440)**1.8)
+  floor=int(width*.69)
+  col=['#201c49','#180f33','#2c1a46','#171538','#29163c','#19132c'][j]
+  a+=rect(x,-5,width,foot+5,col)
+  a+=path(f'M{x+width} 0V{foot}M{x+7} 0V{foot}',l='#533052',w=2)
+  for y in range(foot-floor*2, -floor, -floor):
+   for k in range(2):
+    color=rng.choice(['#28244b','#30204c','#192142','#131630','#4c517c','#2c477a','#ab5980'])
+    a+=f'<g color="{color}">'+use('night-window',x+int(width*(.06+k*.46)),y,round(width/127,2))+'</g>'
+   a+=path(f'M{x} {y-7}h{width}',l='#080a22',w=4)
+   if rng.random()>.34:a+=use('ac',x+width//2,y+int(width*.3),round(width/100,2))
+  a+=rect(x,foot-floor,width,floor,'#090c23')
+  a+=rect(x+5,foot-floor+6,width//2-3,floor-6,'url(#grate)')
+  a+=rect(x+width//2+4,foot-floor+4,width//2-9,floor-5,[pink,ice,amber][(j+side)%3])
+  a+=path(f'M{x} {foot-floor}h{width}l-5 -10h-{width}Z','#241437','#a6517d',1.3)
+  for k in range(5):
+   a+=rect(x+int(width*(.54+k*.09)),foot-floor+9,3,floor-8,'#141530')
+  a+=path(f'M{x} {foot-7}h{width}v12h-{width}Z','#15112c','#72548d')
+  a+=group(dot(x+width//2,foot-floor//2,width,'url(#a%d)'%((j+side)%3)),op=.55)
+ s+='<g transform="'+('translate(1000 0) scale(-1 1)' if side else 'translate(0 0)')+'">'+a+'</g>'
+s+=dot(500,460,225,'url(#a4)')
+for i in range(9):
+ y=rng.randrange(-90,145)
+ s+=path(f'M0 {y}Q{rng.randrange(300,650)} {y+240} 1000 {rng.randrange(-90,150)}',l='#0f0922',w=rng.choice([1,2,3]))
+# Compensate for portrait screens without downloading a second illustration.
+s+='<style>@media(max-aspect-ratio: 1/1){.billboard{transform-box:fill-box;transform-origin:center;transform:scale(1.24,.56)}.passer{transform-box:fill-box;transform-origin:center bottom;transform:scale(1.55,.78)}}</style>'
+def sign(x,y,label,en,size,color,trim,angle,vertical=False):
+ w,h=(size+16,size*len(label)+26) if vertical else (size*len(label)+18,int(size*1.55)+12)
+ base=rect(5,6,w,h,'#07091d',5)+rect(0,0,w,h,'#150c28',5)
+ rods=path(f'M{w//2} 0v-22L{w} 4M6 0v-20L{w//2} 0',l='#07071a',w=3)
+ tubes=f'<rect x="3" y="3" width="{w-6}" height="{h-6}" rx="4" fill="none" stroke="{trim}" stroke-width="2"/>'
+ for i,ch in enumerate(label):
+  tx=w//2 if vertical else 9+size*(i+.5)
+  ty=size*(i+.98)+5 if vertical else size+3
+  tubes+=f'<text x="{tx}" y="{ty}" font-size="{size*.88:.1f}" text-anchor="middle" font-family="serif" font-weight="bold" fill="{color}" stroke="{color}" stroke-width=".55">{ch}</text>'
+ if not vertical:tubes+=f'<text x="{w/2}" y="{h-7}" fill="{trim}" font-size="{size*.33:.1f}" letter-spacing="1.4" text-anchor="middle" font-family="sans-serif">{en}</text>'
+ glow=group(dot(w//2,h//2,max(w,h),'url(#a%d)'%[pink,ice,red,amber].index(color)),op=.55)
+ return '<g class="billboard">'+group(glow+rods+base+'<g filter="url(#blur)">'+tubes+'</g>'+tubes,x,y,1,angle)+'</g>'
+for spec in [
+ (359,341,'粥麵','NOODLES',15,amber,red,4),(586,318,'冰室','',16,ice,pink,-2,True),
+ (287,297,'茶樓','',22,pink,ice,0,True),(676,337,'金記','GOLD',21,red,amber,-8),
+ (202,174,'賓館','',26,ice,pink,1,True),(769,240,'麻雀','',27,amber,pink,-2,True),
+ (77,307,'夜上海','NIGHT',26,pink,ice,5),(822,312,'雲吞麵','NOODLES',28,ice,red,-6),
+ (17,126,'百樂','',51,red,amber,1,True),(936,75,'卡拉OK','',42,pink,ice,-1,True),
+ (-21,44,'金龍酒家','GOLDEN DRAGON',49,red,ice,9),(735,131,'星光冰室','STARLIGHT',46,pink,ice,-10),
+ (93,160,'夜明珠','',35,ice,red,-2,True),(864,203,'茶餐廳','',32,red,amber,2,True),
+ (6,372,'砵蘭街','PORTLAND ST',33,amber,pink,3),(868,385,'小食','SNACKS',33,pink,ice,-4)]:
+ s+=sign(*spec)
+# Lamps, umbrellas and pools of reflected colour.
+for x,y,sc in [(178,306,1),(820,331,.88),(334,394,.53),(620,415,.39)]:
+ s+=group(path('M0 200V13Q0 0 15 0H46',l='#0c1028',w=5)+dot(44,4,85,'url(#a3)')+rect(30,0,27,6,'#ffe7ac',3),x,y,sc)
+for i in range(26):
+ x=rng.choice([rng.randrange(10,394),rng.randrange(619,990)])
+ y=int(482+abs(505-x)*.14);k=round(.29+abs(500-x)/440,2)
+ person=use('pedestrian',x,y,k)
+ if i%4==1:person+=group(path('M-17-36Q-3-57 17-36Z','#211431',pink,.65),x,y,k)
+ s+='<g class="passer">'+person+'</g>'
+for x,c in [(26,red),(109,ice),(185,amber),(288,pink),(375,ice),(464,amber),(570,pink),(674,ice),(818,red),(927,pink)]:
+ a=''
+ for i in range(58):
+  y=rng.randrange(0,106);xx=x+rng.randrange(-21,22)+int((x-500)*y*.001)
+  a+=f'M{xx} {493+y+int(abs(500-x)*.1)}h{rng.randrange(3,30)}'
+ s+=group(path(a,l=c,w=1.6),op=.38)
+s+=path('M0 580H1000M0 585H1000',l='#f7a857',w=1.3)
+for x in range(-10,1000,100):s+=group(path(f'M{x} 629h55',l='#caa1cf',w=3),op=.42)
 finish('speakers')
 begin('about','#493563','#fc8861')
 s+=dot(714,250,97,'#ffde98')
