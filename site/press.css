@@ -479,9 +479,12 @@ html,body{overflow-x:clip}
  stroke-linecap:round;stroke-linejoin:round;color:var(--accent,#f9d499)}
 #mobile-menu>a,#mobile-menu>button{
  display:flex;width:100%;align-items:center;gap:14px;min-height:clamp(44px,5.8dvh,52px);
- padding:6px 13px;overflow-wrap:anywhere;text-decoration:none;color:inherit;font:inherit;text-align:left;border-radius:11px
+ padding:6px 13px;overflow-wrap:anywhere;text-decoration:none;color:inherit;text-align:left;border-radius:11px;
+ font:1.16rem/1.25 'Orchid Tide',Georgia,serif
 }
-#mobile-menu a[href^="#"]{font:1.16rem/1.25 'Orchid Tide',Georgia,serif}
+@media(max-width:340px){
+ #mobile-menu>a,#mobile-menu>button{gap:10px;padding-inline:9px}
+}
 #mobile-menu a[href="#cfp"]{--accent:#ffa898}
 #mobile-menu a[href="#sponsors"],#mobile-menu a[href="prospectus/"]{--accent:#92e3cb}
 #mobile-menu a[href="#speakers"]{--accent:#ff9fc8}
@@ -501,7 +504,7 @@ html,body{overflow-x:clip}
 #mobile-menu :is(a[href="about/"],a[href="design/"],#menu-motion)::after{
  content:'';position:absolute;inset:-5px 10px auto;height:1px;background:linear-gradient(90deg,#ffdb9855,#ffdb9812)
 }
-#mobile-menu #menu-motion{color:var(--gold);font-size:.94rem}
+#mobile-menu #menu-motion{color:var(--gold)}
 #menu-motion::before{content:'';width:24px;height:16px;background:linear-gradient(90deg,transparent 5px,currentColor 5px 9px,transparent 9px 15px,currentColor 15px 19px,transparent 19px)}
 .halted #menu-motion::before{background:currentColor;clip-path:polygon(28% 0,85% 50%,28% 100%)}
 #mobile-menu :focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-radius:4px}
