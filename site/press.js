@@ -1069,7 +1069,7 @@
   let rise=0,layerVisible=false;
   function liftTiers(y,phase,force){
     const offset=Math.max(0,y-2*height);
-    const narrow=smallScreen.matches;
+    const narrow=W<=900;
     const visible=nativeTiers&&phase>=1.855&&offset<H;
     if(force||visible!==layerVisible){
       layerVisible=visible;
@@ -1078,7 +1078,15 @@
     if(force||offset!==rise){
       rise=offset;
       const view=sections[2];
-      const fade=smooth(0,narrow?Math.min(40,height*.062):height*.11,rise);
+      // Hold the title above the centre cup until the entire display scrolls away.
+      const cup=layout[2].plates[1];
+      const clearance=cup.y-cup.w*.42-rise;
+      const titleTop=height*.043+64;
+      const compactTitle=smooth(0,height*.32,rise);
+      const fade=narrow?smooth(0,Math.min(40,height*.062),rise)
+        :1-smooth(titleTop+height*.045,titleTop+height*.064,clearance);
+      view.style.setProperty('--title-offset',narrow?'0px':(rise+(titleTop-height*.16)*compactTitle)+'px');
+      view.style.setProperty('--title-scale',narrow?1:1-.43*compactTitle);
       if(!nativeTiers)view.style.setProperty('--rise',-rise+'px');
       view.style.setProperty('--fade',fade);
       view.style.setProperty('--open',smooth(0,90,rise));
