@@ -32,7 +32,9 @@
       const header=document.querySelector('.instruments').getBoundingClientRect().bottom+15;
       // A short landscape window may not fit a full package. Land with the
       // heading visible and leave the rest reachable via native page scroll.
-      const target=collapse?start:Math.min(top-header,top+shelf.offsetHeight-innerHeight);
+      const cupTop=cups[1].getBoundingClientRect().top+scrollY;
+      const limit=narrow.matches?top-header:Math.max(start,cupTop-header-innerHeight*.085);
+      const target=collapse?start:Math.min(limit,top+shelf.offsetHeight-innerHeight);
       window.scrollTo({top:target,behavior:reduced?'instant':'smooth'});
       if(!collapse&&!reduced&&(change||scrollY<=start+30)){
         const paper=tiers[i];
