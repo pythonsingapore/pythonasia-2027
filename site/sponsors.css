@@ -221,8 +221,8 @@
   }
   .impressions{
     --sign:clamp(60px,8.6vh,86px);
-    --foot:clamp(18px,2.8vh,32px);
-    padding-bottom:calc(var(--sign) + var(--foot) * 2);
+    --foot:clamp(30px,4.6vh,52px);
+    padding-bottom:calc(var(--sign) + var(--foot) + clamp(18px,2.8vh,32px));
   }
   .impressions .plate{width:min(17vw,19vh)}
   .impressions>div{gap:clamp(6px,1vh,12px)}
@@ -234,8 +234,8 @@
   .rolls ul{margin:clamp(8px,1.35vh,16px) 0}
 }
 @media (min-width:901px) and (max-height:820px){
-  .impressions .plate{width:min(16vw,16vh)}
+  .impressions .plate{width:min(16vw,15vh)}
   .rolls h3{font-size:clamp(21px,3.4vh,28px);padding-bottom:8px}
-  .rolls ul{font-size:clamp(14px,1.85vh,15px)}
+  .rolls ul{font-size:clamp(14px,1.85vh,15px);margin-block:8px}
   .in-kind h3{font-size:19px}
 }
