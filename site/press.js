@@ -799,7 +799,19 @@
       if(i===1)warmGlider();
     }
   }
+  // Rasterise the next illustration between frames when possible. Keep
+  // the existing on-demand path for slow connections and busy browsers.
   const regionCache=new Map();
+  const connection=navigator.connection;
+  if(window.requestIdleCallback&&!connection?.saveData&&!['slow-2g','2g','3g'].includes(connection?.effectiveType)){
+    window.addEventListener('load',()=>requestIdleCallback(()=>{
+      if(still||failed||document.hidden||window.scrollY>=height||voyage)return;
+      loadRegion(1);
+    }),{once:true});
+    regional[1].addEventListener('load',()=>requestIdleCallback(()=>{
+      if(!still&&!failed&&!document.hidden&&layout.length)buildDeck(1);
+    }),{once:true});
+  }
   function regionFrame(n,off=0,base=false){
     const sh=still?height:H;
     const portrait=W<=height;
@@ -1304,7 +1316,8 @@
   addEventListener('wheel',e=>{if(e.deltaY>0&&!covered())prepareNext()},{passive:true});
   stops.forEach((button,n)=>{
     if(n)button.addEventListener('pointerenter',()=>{
-      loadRegion(Math.min(n,2));
+      if(window.scrollY<height*1.805)loadRegion(1);
+      if(n>=2)loadRegion(2);
       if(n>=3)zones[0].classList.add('prepared');
     },{once:true});
   });
@@ -1403,10 +1416,12 @@
     }else if(early>=180)next=Math.min(fullScale,dpr*1.15);
     if(next===dpr)return;
     late=early=0;
+    lastLandscape=-Infinity;
     dpr=next;
     canvas.width=Math.ceil(W*dpr);canvas.height=Math.ceil(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
+  let lastLandscape=-Infinity;
   function paint(ms,force){
     if(document.hidden||!layout.length)return;
     const travelling=!!voyage;
@@ -1424,10 +1439,14 @@
     // Stop painting Taiwan once the street fills the viewport.
     let programmeVisible=false;
     if(y>height*2){
-      const top=zones[0].getBoundingClientRect().top;
+      const street=zones[0].getBoundingClientRect();
+      const top=street.top;
+      // Paint the street and the marker together, before this frame is
+      // presented. Native scrolling still uses the programme scroll listener.
+      if(travelling&&top<2.25*H)window.renderProgramme?.(street);
       programmeVisible=top<H;
       if(programmeVisible){
-        const next=top<=0?zones[1].getBoundingClientRect().top:H;
+        const next=top<=0?street.bottom:H;
         updateNavigation(2+clamp(1-top/H)+clamp(1-next/H));
       }else updateNavigation(2);
       // Scroll offsets are quantised to pixels, but CSS chapter boundaries
@@ -1517,6 +1536,10 @@
         view.style.setProperty('--shift',(-Math.min(.46,Math.max(-.46,p-n))*height*.265)+'px');
       }
     }
+    // After the cups leave the viewport only the distant train and
+    // lanterns move. Keep scrolling and foreground effects at full rate.
+    if(!force&&!changed&&p===2&&rise>=H&&ms-lastLandscape<32)return;
+    lastLandscape=ms;
     const japan=smooth(.29,.75,p);
     if((japan<1||!regional[1].naturalWidth)&&(p<1.805||!regional[2].naturalWidth))ctx.drawImage(ground,0,0,W,H);
     if(p<1.805||!regional[2].naturalWidth)placeRegion(1,japan,time,clock);
