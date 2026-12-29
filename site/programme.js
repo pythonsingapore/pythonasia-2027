@@ -462,7 +462,7 @@ function village(c,w,h,t){
 }
 // Cut into the existing live Taiwan canvas. One bounded, reversible pass
 // draws the shale and the first lit pavement seam. No second SVG download.
-let queued=false,active=false;
+let queued=0,active=false,paintedY=-1;
 const grit=fold.getContext('2d');
 function prepareStage(){
  if(stage.hasChildNodes())return;
@@ -470,9 +470,18 @@ function prepareStage(){
  lane(stage.querySelector('canvas'),village);
 }
 lane(night.querySelector('canvas'),pavement);
+// The skyline only changes in height. Reuse its profile and the
+// fragment launch parameters throughout the reversible wipe.
+const crest=u=>.09*Math.sin(6*u+.4)+.033*Math.cos(17*u)+.006*Math.sin(53*u);
+const divisions=68;
+const ridge=Array.from({length:divisions+1},(_,i)=>crest(i/divisions));
+const fragments=Array.from({length:divisions*3},(_,i)=>{
+ const u=(i*.6180339)%1,seed=(i*.3917)%1,offset=crest(u);
+ return {u,seed,offset,launch:.09+.35*seed+.13*offset};
+});
 function crumble(progress,w,h){
  const visible=progress>0&&progress<.94;
- fold.hidden=!visible;
+ if(fold.hidden===visible)fold.hidden=!visible;
  if(!visible){
   night.style.clipPath='';
   if(fold.width>1){fold.width=1;fold.height=1}
@@ -484,13 +493,12 @@ function crumble(progress,w,h){
  }
  grit.setTransform(k,0,0,k,0,0);grit.clearRect(0,0,w,h);
  const z=step(.03,.84,progress);
- const crest=u=>.09*Math.sin(6*u+.4)+.033*Math.cos(17*u)+.006*Math.sin(53*u);
- const level=u=>h*(z*1.08-.025+crest(u)*Math.sin(z*Math.PI));
- const n=68;
+ const lift=h*(z*1.08-.025),amplitude=h*Math.sin(z*Math.PI);
+ const n=divisions;
  const points=['0 0','100% 0'];
  grit.beginPath();
  for(let i=n;i>=0;i--){
-  const u=i/n,y=level(u);
+  const u=i/n,y=lift+ridge[i]*amplitude;
   points.push((100*u).toFixed(2)+'% '+y.toFixed(1)+'px');
   grit.lineTo(w*u,y);
  }
@@ -499,12 +507,11 @@ function crumble(progress,w,h){
  grit.strokeStyle='#ffc992';grit.lineWidth=1.4;grit.stroke();
  const road=h*.89;
  const palette=['#163e4f','#ffe19c','#352240','#cc8542','#8fd8da','#080f27'];
- for(let i=0;i<n*3;i++){
-  const u=(i*.6180339)%1,seed=(i*.3917)%1;
-  const launch=.09+.35*seed+.13*crest(u);
+ for(let i=0;i<fragments.length;i++){
+  const {u,seed,offset,launch}=fragments[i];
   const t=clamp((progress-launch)/(.28+.135*((i*.247)%1)));
   if(t<=0||t>=1)continue;
-  const start=Math.min(road,level(u)-h*(.11+.15*seed));
+  const start=Math.min(road,lift+offset*amplitude-h*(.11+.15*seed));
   const drop=Math.min(1,t/.83);
   const bounce=Math.max(0,Math.sin((t-.83)*Math.PI/.17))*(t>.83?1:0);
   const x=w*u+(seed-.5)*62*t,y=start+(road-start)*drop*drop-bounce*h*.03;
@@ -523,9 +530,9 @@ function crumble(progress,w,h){
 // Use document flow on small screens. All controls stay on their own
 // backdrop, including when a gesture reverses or the address bar changes.
 let lastCinemaMode=null;
-function render(){
- queued=false;
- const h=innerHeight,r=speakers.getBoundingClientRect();
+function render(r=speakers.getBoundingClientRect()){
+ paintedY=scrollY;
+ const h=innerHeight;
  const live=movingStage();
  if(r.top<2.25*h&&!speakers.classList.contains('prepared'))speakers.classList.add('prepared');
  if(r.bottom<h*1.4)prepareStage();
@@ -533,7 +540,7 @@ function render(){
  if(!live){
   if(lastCinemaMode!==false){
    for(const layer of [cinema,titles,taxi,beam,theatreSet,...stage.querySelectorAll('.shadow')])layer.removeAttribute('style');
-   bill.style.removeProperty('--arrival');
+   bill.style.removeProperty('opacity');
    crumble(0,r.width,h);
    titles.inert=false;theatreSet.inert=false;
   }
@@ -547,7 +554,8 @@ function render(){
  const hide=r.top>=h||r.bottom<=0;
  cinema.style.visibility=hide?'hidden':'';
  const interactive=entry>.6&&exit<.46&&!hide;
- titles.inert=!interactive;
+ const disabled=!interactive;
+ if(titles.inert!==disabled)titles.inert=disabled;
  cinema.style.pointerEvents=interactive?'':'none';
  crumble(incoming,r.width,h);
  titles.style.opacity=entry*(1-exit);
@@ -562,17 +570,23 @@ function render(){
  const opening=r.bottom>0;
  const progress=step(.46,.78,outgoing);
  theatreSet.style.transform=opening&&r.bottom<h?'translate3d(0,'+-r.bottom+'px,0)':'';
- theatreSet.inert=opening&&progress<.7;
+ const locked=opening&&progress<.7;
+ if(theatreSet.inert!==locked)theatreSet.inert=locked;
  theatreSet.style.visibility=opening&&reveal===0?'hidden':'';
  theatreSet.style.opacity=opening?reveal:1;
- bill.style.setProperty('--arrival',opening?progress:1);
+ bill.style.opacity=opening?progress:1;
  stage.querySelectorAll('.shadow').forEach((obj,i)=>{
    obj.style.translate=opening?((i?1:-1)*(1-step(.36,.87,outgoing))*42)+'% 0':'';
  });
 }
 function requestUpdate(){
- if(!queued){queued=true;requestAnimationFrame(render)}
+ if(!queued)queued=requestAnimationFrame(()=>{queued=0;render()});
 }
+// A scripted voyage already has the street bounds for this frame.
+window.renderProgramme=rect=>{
+ if(queued){cancelAnimationFrame(queued);queued=0}
+ render(rect);
+};
 const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
   if(target===speakers){
@@ -588,7 +602,7 @@ const playObserver=new IntersectionObserver(entries=>{
  for(const e of entries)e.target.classList.toggle('playing',e.isIntersecting);
 },{rootMargin:'10% 0px'});
 playObserver.observe(speakers);playObserver.observe(schedule);
-addEventListener('scroll',()=>{if(active)requestUpdate()},{passive:true});
+addEventListener('scroll',()=>{if(active&&scrollY!==paintedY)requestUpdate()},{passive:true});
 addEventListener('resize',requestUpdate);
 addEventListener('pageshow',requestUpdate);
 new MutationObserver(requestUpdate).observe(document.documentElement,{attributes:true,attributeFilter:['class']});

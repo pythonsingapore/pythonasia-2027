@@ -729,7 +729,7 @@
     if(a<=0)return;
     const {x,y,w}=p,rgb=k===0?'224,166,52':k===1?'129,170,236':k===2?'219,104,43':'52,95,251';
     const wash=add(g.createRadialGradient(x,y,0,x,y,w*.72),[[0,'rgba('+rgb+',.23)'],[.55,'rgba('+rgb+',.11)'],[1,'rgba('+rgb+',0)']]);
-    g.save();g.globalAlpha=a;g.fillStyle=wash;g.fillRect(x-w,y-w,2*w,2*w);g.restore();
+    g.save();g.globalAlpha=a;g.fillStyle=wash;g.fillRect(x-w*.72,y-w*.72,1.44*w,1.44*w);g.restore();
   }
 
   const lerp=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),w:mix(a.w,b.w,t)});
@@ -783,7 +783,11 @@
   const regional=[null,'japan-shrine.svg',window.drawAlishan?'taiwan-base.svg':'taiwan-alishan.svg'].map(url=>{
     if(!url)return null;
     const image=new Image();
-    image.addEventListener('load',()=>frame(performance.now(),true));
+    image.addEventListener('load',()=>{
+      // Coalesce texture arrivals with the next scheduled paint.
+      if(still)frame(performance.now(),true);
+      else start();
+    });
     image.decoding='async';
     image.dataset.src=url;
     return image;
@@ -795,7 +799,19 @@
       if(i===1)warmGlider();
     }
   }
+  // Rasterise the next illustration between frames when possible. Keep
+  // the existing on-demand path for slow connections and busy browsers.
   const regionCache=new Map();
+  const connection=navigator.connection;
+  if(window.requestIdleCallback&&!connection?.saveData&&!['slow-2g','2g','3g'].includes(connection?.effectiveType)){
+    window.addEventListener('load',()=>requestIdleCallback(()=>{
+      if(still||failed||document.hidden||window.scrollY>=height||voyage)return;
+      loadRegion(1);
+    }),{once:true});
+    regional[1].addEventListener('load',()=>requestIdleCallback(()=>{
+      if(!still&&!failed&&!document.hidden&&layout.length)buildDeck(1);
+    }),{once:true});
+  }
   function regionFrame(n,off=0,base=false){
     const sh=still?height:H;
     const portrait=W<=height;
@@ -1134,13 +1150,16 @@
       if(n===0)parts[0].gain=1-smooth(.07,.115,phase);
       else parts[1].gain=smooth(1.855,1.905,phase);
     }
-    if(n!==1)for(const m of parts)shine(ctx,m,1,m.id-2);
-    if(n===2&&!still)for(const m of parts)sparkles(ctx,m);
+
     if(n===1){
       if(!still&&!paused)pose.push(parts[0]);
       return;
     }
-    for(const m of parts)draw(m,time);
+    // Once the cups scroll away, only the landscape remains visible.
+    const visible=n===2?parts.filter(m=>m.y+m.w>=0&&m.y-m.w<=H):parts;
+    for(const m of visible)shine(ctx,m,1,m.id-2);
+    if(n===2&&!still)for(const m of visible)sparkles(ctx,m);
+    for(const m of visible)draw(m,time);
   }
   function art(p,time,ms){
     if(p<=.115)return resting(0,0,time,ms);
@@ -1254,9 +1273,9 @@
     mobileMenu.close();
     if(action===mobileMotion)toggle.click();
     else if(action.id==='menu-contact')details.showModal();
-    else if(action.hash&&action.hash===location.hash){
-      e.preventDefault();
-      jumpToFragment();
+    else if(action.hash&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+      const n=[...sections,...zones].findIndex(view=>'#'+view.id===action.hash);
+      if(n>=0){e.preventDefault();go(n)}
     }
   };
   function setMotionUI(){
@@ -1296,33 +1315,38 @@
   addEventListener('touchmove',()=>{if(!covered())prepareNext()},{passive:true});
   addEventListener('wheel',e=>{if(e.deltaY>0&&!covered())prepareNext()},{passive:true});
   stops.forEach((button,n)=>{
-    if(n&&n<=2)button.addEventListener('pointerenter',()=>loadRegion(n),{once:true});
+    if(n)button.addEventListener('pointerenter',()=>{
+      if(window.scrollY<height*1.805)loadRegion(1);
+      if(n>=2)loadRegion(2);
+      if(n>=3)zones[0].classList.add('prepared');
+    },{once:true});
   });
   const zones=[...document.querySelectorAll('#programme > article')];
   function go(n){
     const destination=n>=3?zones[n-3]:sections[n];
     if(location.hash!=='#'+destination.id)history.pushState(null,'','#'+destination.id);
+    if(failed){destination.scrollIntoView();return}
     if(n>=3){
-      voyage=null;
-      if(!still)wash.advance(2,clock,true);
-      const target=zones[n-3];
-      target.focus({preventScroll:true});
-      const distance=Math.abs(target.getBoundingClientRect().top);
-      // Distant petal jumps needn't race through every intermediate chapter.
-      target.scrollIntoView({behavior:still||distance>H*1.65?'instant':'smooth'});
-      if(nativeTiers&&distance>H*1.65)target.animate([{opacity:.45},{opacity:1}],{duration:280,easing:'ease-out'});
-      return;
+      zones[0].classList.add('prepared');
+      destination.focus({preventScroll:true});
     }
-    if(n>0)loadRegion(1);if(n===2)loadRegion(2);
-    if(n===2&&(still||window.scrollY>height*2+10))wash.advance(2,clock,true);
-    if(failed){sections[n].scrollIntoView();return}
-    const distance=abs(n-displayPhase);
-    if(paused||still||distance<.015||window.scrollY>height*2+10){
-      displayPhase=n;voyage=null;
-      window.scrollTo({top:n*height,behavior:'instant'});
+    const y=window.scrollY;
+    // The first three scenes are pinned. Programme articles follow the
+    // variable-height sponsor tiers, so animate in document coordinates.
+    const from=y>2*height?y:displayPhase*height;
+    const to=n<3?n*height:y+destination.getBoundingClientRect().top;
+    const distance=abs(to-from)/height;
+    if(Math.min(from,to)<1.805*height&&Math.max(from,to)>0)loadRegion(1);
+    if(Math.max(from,to)>=2*height)loadRegion(2);
+    if(still||paused||distance<.015){
+      voyage=null;
+      if(n>=2)wash.advance(2,clock,true);
+      displayPhase=Math.min(2,to/height);
+      window.scrollTo({top:to,behavior:'instant'});
       frame(performance.now(),true);
     }else{
-      voyage={from:displayPhase,to:n,began:performance.now(),duration:nativeTiers?460+distance*360:500+distance*720};
+      const duration=nativeTiers?Math.min(2100,460+distance*360):Math.min(3000,500+distance*720);
+      voyage={from,to,last:performance.now(),elapsed:0,duration};
       start();
     }
   }
@@ -1383,30 +1407,48 @@
   let late=0, early=0, fullScale=1;
   function pace(dt){
     if(dt<5||dt>1200)return;
-    late=dt>27?late+1:Math.max(0,late-1);
+    late=dt>27?late+(dt>45?2:1):Math.max(0,late-1);
     early=dt<19?early+1:0;
     let next=dpr;
-    if(late>=7){
+    if(late>=5){
       compact=true;
       next=Math.max(Math.min(fullScale,W<650?1:.8),dpr*.77);
     }else if(early>=180)next=Math.min(fullScale,dpr*1.15);
     if(next===dpr)return;
     late=early=0;
+    lastLandscape=-Infinity;
     dpr=next;
     canvas.width=Math.ceil(W*dpr);canvas.height=Math.ceil(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
+  let lastLandscape=-Infinity;
   function paint(ms,force){
     if(document.hidden||!layout.length)return;
-    const y=window.scrollY;
+    const travelling=!!voyage;
+    let y=window.scrollY;
+    if(travelling){
+      // Bound a single step when a scene first rasterises or a tab resumes.
+      voyage.elapsed+=Math.min(50,Math.max(0,ms-voyage.last));
+      voyage.last=Math.max(ms,voyage.last);
+      const q=clamp(voyage.elapsed/voyage.duration);
+      y=mix(voyage.from,voyage.to,smooth(0,1,q));
+      window.scrollTo({top:y,behavior:'instant'});
+      if(q===1)voyage=null;
+    }
     // These two chapters follow the tier rolls in ordinary document flow.
     // Stop painting Taiwan once the street fills the viewport.
     let programmeVisible=false;
-    if(!voyage && y>height*2){
-      const top=zones[0].getBoundingClientRect().top;
-      programmeVisible=top<=H*.4;
-      if(programmeVisible)updateNavigation(zones[1].getBoundingClientRect().top<=H*.4?4:3);
-      else if(chapter>2)updateNavigation(2);
+    if(y>height*2){
+      const street=zones[0].getBoundingClientRect();
+      const top=street.top;
+      // Paint the street and the marker together, before this frame is
+      // presented. Native scrolling still uses the programme scroll listener.
+      if(travelling&&top<2.25*H)window.renderProgramme?.(street);
+      programmeVisible=top<H;
+      if(programmeVisible){
+        const next=top<=0?street.bottom:H;
+        updateNavigation(2+clamp(1-top/H)+clamp(1-next/H));
+      }else updateNavigation(2);
       // Scroll offsets are quantised to pixels, but CSS chapter boundaries
       // can be fractional. A deep link should never leave the ink overlay on.
       if(top<1){
@@ -1437,12 +1479,7 @@
     if(!force&&!still&&!paused&&last&&!ambient)pace(dt);
     const begin=performance.now();
     if(!still&&!paused)clock+=Math.min(dt,80);
-    if(voyage){
-      const q=clamp((ms-voyage.began)/voyage.duration);
-      displayPhase=mix(voyage.from,voyage.to,smooth(0,1,q));
-      window.scrollTo({top:height*displayPhase,behavior:'instant'});
-      if(q===1)voyage=null;
-    }else if(still||paused||nativeTiers||y>=height*2+1||abs(target-displayPhase)<.00075)displayPhase=target;
+    if(travelling||still||paused||nativeTiers||y>=height*2+1||abs(target-displayPhase)<.00075)displayPhase=target;
     else{
       // A bounded camera lag keeps a wheel notch or hard fling reversible.
       const delta=target-displayPhase,step=Math.min(dt,50);
@@ -1450,7 +1487,7 @@
       displayPhase+=Math.sign(delta)*Math.min(abs(delta)*(1-exp(-step*.014)),speed);
     }
     const p=displayPhase,changed=oldPhase!==p;
-    liftTiers(voyage?0:y,p,force);
+    liftTiers(y,p,force);
     const arrival=wash.advance(p,clock,still||paused||rise>40);
     trainTime=arrival.elapsed;
     const time=still?0:clock*.001;
@@ -1468,7 +1505,8 @@
     last=ms;oldPhase=p;pose=[];
     if(force||changed){
       if(!programmeVisible)updateNavigation(p);
-      menu.inert=!still&&p>.115;
+      const hideMenu=!still&&p>.115;
+      if(menu.inert!==hideMenu)menu.inert=hideMenu;
       menu.style.opacity=still?1:1-smooth(.035,.115,p);
     }
     if(still){
@@ -1493,10 +1531,15 @@
         const opacity=(1-smooth(.125,n===1?.345:.32,out))*(n===2&&!nativeTiers?arrival.exposure:1);
         view.classList.toggle('reading',opacity>.5);
         if(opacity<=.5&&controls[n].includes(document.activeElement))document.activeElement.blur();
+        if(!force&&opacity===0&&view.style.getPropertyValue('--exposure')==='0')continue;
         view.style.setProperty('--exposure',opacity);
         view.style.setProperty('--shift',(-Math.min(.46,Math.max(-.46,p-n))*height*.265)+'px');
       }
     }
+    // After the cups leave the viewport only the distant train and
+    // lanterns move. Keep scrolling and foreground effects at full rate.
+    if(!force&&!changed&&p===2&&rise>=H&&ms-lastLandscape<32)return;
+    lastLandscape=ms;
     const japan=smooth(.29,.75,p);
     if((japan<1||!regional[1].naturalWidth)&&(p<1.805||!regional[2].naturalWidth))ctx.drawImage(ground,0,0,W,H);
     if(p<1.805||!regional[2].naturalWidth)placeRegion(1,japan,time,clock);
