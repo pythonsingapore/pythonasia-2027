@@ -1,8 +1,0 @@
-@font-face { font-family: 'Vanda Intaglio'; src: url('vanda-intaglio.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Kiso Register'; src: url('kiso-register.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Alishan Signal'; src: url('alishan-signal.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-.opening h1 { font-family: 'Vanda Intaglio', Georgia, 'Times New Roman', serif; }
-.invitation h2 { font-family: 'Kiso Register', Georgia, 'Times New Roman', serif; }
-.impressions h2 { font-family: 'Alishan Signal', 'Arial Narrow', Arial, sans-serif; }
-.invitation h2 .soon { font-family: 'Kiso Register', Arial, sans-serif; }
-@media (max-aspect-ratio: 1/1) { .invitation h2 { font-size: min(19.5vw, calc(var(--vh) * .156)); } }
