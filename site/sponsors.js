@@ -19,8 +19,8 @@
   narrow.addEventListener('change',()=>select(current));
   cups.forEach((cup,i)=>{
     const link=tiers[i].querySelector('a'),name=cup.dataset.tier;
-    const subject='Python Asia 2027 — '+name+' sponsorship';
-    const body='Hello Python Asia team,\n\nWe are interested in the '+name+' sponsorship package for Python Asia 2027. Could you confirm availability, benefits and next steps?\n\nOrganisation: \nContact name: ';
+    const subject='PythonAsia 2027 — '+name+' sponsorship';
+    const body='Hello PythonAsia team,\n\nWe are interested in the '+name+' sponsorship package for PythonAsia 2027. Could you confirm availability, benefits and next steps?\n\nOrganisation: \nContact name: ';
     link.href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
     cup.addEventListener('click',e=>{
       const reduced=document.documentElement.matches('.halted,:not(.pinned)');
