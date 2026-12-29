@@ -457,19 +457,53 @@ html,body{overflow-x:clip}
 @media(max-width:600px){#open-menu{margin-left:0}}
 #mobile-menu{
  position:fixed;inset:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto auto;
- width:min(21rem,calc(100vw - 24px));margin:0;padding:6px 22px 10px;
+ width:min(24rem,calc(100vw - 24px));margin:0;padding:0 12px 8px;
  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- border:1px solid #ffda9566;border-radius:18px;color:#fff4df;overscroll-behavior:contain;
- background:radial-gradient(ellipse at top left,#1b3861,#08132c 82%);
- box-shadow:0 14px 60px #02071880;font:17px/1.35 'DM Sans',sans-serif
+ border:1px solid #ffda9570;border-radius:20px;color:#fff4df;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 100% 20%,#242554,transparent 65%),linear-gradient(155deg,#152c51,#080f28);
+ box-shadow:0 14px 60px #02071899;font:1rem/1.3 'DM Sans',sans-serif;
+ scrollbar-width:thin;scrollbar-color:#ffda9566 transparent
 }
-#mobile-menu::backdrop{background:#020817a6}
-.menu-title{display:flex;align-items:center;justify-content:space-between;gap:6px;
- color:var(--gold);font:22px/1.2 'Orchid Tide',Georgia,serif;border-bottom:1px solid #ffdb9840;margin-bottom:7px}
-.menu-title button{font:28px Georgia;width:44px;height:52px;margin-right:-10px}
-#mobile-menu>a,#mobile-menu>button{display:flex;width:100%;align-items:center;min-height:46px;
- text-decoration:none;color:inherit;font:inherit;text-align:left}
-#mobile-menu #menu-motion{margin-top:7px;padding-top:5px;border-top:1px solid #ffdb9840;color:var(--gold);font-size:16px}
+#mobile-menu::backdrop{background:#020817b8;backdrop-filter:blur(5px)}
+.menu-title{
+ display:flex;align-items:flex-start;gap:8px;padding:10px 9px 0 16px;
+ min-height:clamp(105px,14dvh,125px);margin:0 -12px 8px;
+ color:var(--gold);font:clamp(1.2rem,6vw,1.55rem)/1.15 'Orchid Tide',Georgia,serif;
+ background:linear-gradient(#091536 0%,#0e1b4077 32%,transparent 60%,#111d40 100%),
+ url(chinatown.svg) center bottom / 100% calc(100% - 46px) no-repeat,linear-gradient(#132752,#665395)
+}
+.menu-title img{margin-top:5px}
+#menu-title{padding-block:8px;overflow-wrap:anywhere;text-shadow:0 2px 5px #020817}
+.menu-title button{margin-left:auto;display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%}
+#mobile-menu svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;
+ stroke-linecap:round;stroke-linejoin:round;color:var(--accent,#f9d499)}
+#mobile-menu>a,#mobile-menu>button{
+ display:flex;width:100%;align-items:center;gap:14px;min-height:clamp(44px,5.8dvh,52px);
+ padding:6px 13px;overflow-wrap:anywhere;text-decoration:none;color:inherit;font:inherit;text-align:left;border-radius:11px
+}
+#mobile-menu a[href^="#"]{font:1.16rem/1.25 'Orchid Tide',Georgia,serif}
+#mobile-menu a[href="#cfp"]{--accent:#ffa898}
+#mobile-menu a[href="#sponsors"],#mobile-menu a[href="prospectus/"]{--accent:#92e3cb}
+#mobile-menu a[href="#speakers"]{--accent:#ff9fc8}
+#mobile-menu a[href="#schedule"]{--accent:#ffc280}
+#mobile-menu a[href="venue/"],#menu-contact{--accent:#99d9ff}
+#mobile-menu a[href="community/"]{--accent:#92e3cb}
+#mobile-menu a[href="design/"]{--accent:#d2b6ff}
+#mobile-menu :is(a,button):is(:hover,:focus-visible){background-color:#ffffff0c}
+#mobile-menu a[aria-current]{
+ background:linear-gradient(100deg,#ffc97420,#ffb56408);box-shadow:inset 0 0 0 1px #ffda954a
+}
+#mobile-menu a[aria-current]::after{content:'';margin-left:auto;flex:none;width:10px;height:10px;
+ background:currentColor;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+#mobile-menu :is(a[href="about/"],a[href="design/"],#menu-motion){
+ position:relative;margin-top:9px
+}
+#mobile-menu :is(a[href="about/"],a[href="design/"],#menu-motion)::after{
+ content:'';position:absolute;inset:-5px 10px auto;height:1px;background:linear-gradient(90deg,#ffdb9855,#ffdb9812)
+}
+#mobile-menu #menu-motion{color:var(--gold);font-size:.94rem}
+#menu-motion::before{content:'';width:24px;height:16px;background:linear-gradient(90deg,transparent 5px,currentColor 5px 9px,transparent 9px 15px,currentColor 15px 19px,transparent 19px)}
+.halted #menu-motion::before{background:currentColor;clip-path:polygon(28% 0,85% 50%,28% 100%)}
 #mobile-menu :focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-radius:4px}
 
 @media(max-aspect-ratio:1/1){
@@ -489,8 +523,8 @@ html,body{overflow-x:clip}
  .reading-links a:hover,#links nav a:hover {color:white}
 }
 #mobile-menu :is(a,button):is(:hover,:focus-visible,[aria-current]) {color:var(--gold)}
-#mobile-menu a[aria-current]::after{content:'';width:7px;height:7px;background:currentColor;transform:rotate(45deg);margin-left:auto}
-#mobile-menu :is(a[href="about/"],a[href="design/"]){border-top:1px solid #ffdb9830}
+
+
 #mobile-menu[open],#details[open]{animation:open-panel .2s ease-out}
 @keyframes open-panel {from{opacity:0;transform:translateY(-6px)}}
 body:has(dialog[open]){overscroll-behavior:none}
